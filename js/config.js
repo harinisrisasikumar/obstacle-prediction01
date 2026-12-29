@@ -1,6 +1,6 @@
 /**
  * G0560 Obstacle Prediction — Shared Configuration & Constants
- * Phase 01: Project setup, canvas dimensions, theme tokens, and game states.
+ * Phase 02: Adds racing arena layout & arcade motorsport palette tokens.
  */
 (function (root) {
   'use strict';
@@ -22,6 +22,20 @@
     MAX_DELTA_SECONDS: 0.05,
     MAX_DPR: 2,
     GRID_STEP: 64,
+    ARENA: Object.freeze({
+      TRACK_X: 60,
+      TRACK_WIDTH: 1160,
+      ROAD_TOP: 150,
+      ROAD_HEIGHT: 420,
+      LANE_COUNT: 4,
+      KERB_HEIGHT: 18,
+      KERB_SEGMENT_WIDTH: 40,
+      BARRIER_HEIGHT: 12,
+      START_LINE_X: 210,
+      START_ZONE_WIDTH: 100,
+      FINISH_LINE_X: 1094,
+      FINISH_ZONE_WIDTH: 114,
+    }),
     COLORS: Object.freeze({
       backgroundTop: '#0b1628',
       backgroundBottom: '#060c18',
@@ -34,6 +48,27 @@
       lose: '#fb7185',
       textPrimary: '#e6f0ff',
       textMuted: '#8ea4c2',
+      // Arcade racing arena palette
+      turfBase: '#1b4f35',
+      turfLight: '#226141',
+      turfShadow: '#123825',
+      apron: '#243040',
+      apronLine: 'rgba(226, 232, 240, 0.16)',
+      asphaltBase: '#27303d',
+      asphaltDark: '#1e2631',
+      asphaltHighlight: '#303b4b',
+      laneLineOuter: '#f8fafc',
+      laneLineDashed: 'rgba(226, 232, 240, 0.72)',
+      laneLineCenter: '#fbbf24',
+      kerbRed: '#e11d48',
+      kerbWhite: '#f1f5f9',
+      barrierBase: '#cbd5e1',
+      barrierShadow: '#0f172a',
+      startAccent: '#38bdf8',
+      finishAccent: '#34d399',
+      cautionAccent: '#fb7185',
+      grandstandRoof: '#1e293b',
+      grandstandTrim: '#38bdf8',
     }),
   });
 

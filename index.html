@@ -14,7 +14,7 @@
         <span class="brand-title">Obstacle Prediction</span>
       </div>
       <div class="header-meta">
-        <span class="phase-pill">Phase 01 · Architecture</span>
+        <span class="phase-pill">Phase 02 · Racing Arena</span>
         <span id="status-badge" class="status-badge" data-state="menu">MENU</span>
       </div>
     </header>
@@ -26,14 +26,14 @@
         <!-- Menu State Overlay -->
         <section id="overlay-menu" class="state-overlay is-active" data-overlay="menu" aria-label="Main Menu">
           <div class="overlay-card">
-            <p class="eyebrow">G0560 SIMULATION SHELL</p>
+            <p class="eyebrow">G0560 ARCADE ARENA</p>
             <h1 class="overlay-title">Obstacle Prediction</h1>
             <p class="overlay-subtitle">
-              Canvas rendering loop, delta-time timing, and modular state machine ready.
-              Gameplay systems will be introduced in subsequent phases.
+              Single-screen 4-lane racing arena with road boundaries, starting grid, and finish zone ready.
+              Vehicles and obstacles arrive in upcoming phases.
             </p>
             <div class="overlay-actions">
-              <button id="btn-start" type="button" class="btn btn-primary">Enter Playing State</button>
+              <button id="btn-start" type="button" class="btn btn-primary">Enter Arena</button>
             </div>
             <p class="overlay-hint">Shortcut: <kbd>Enter</kbd> or <kbd>Space</kbd> to start</p>
           </div>
@@ -103,13 +103,14 @@
         <span>dt: <strong id="tel-dt">0.0 ms</strong></span>
         <span>Viewport: <strong id="tel-size">1280×720</strong></span>
       </div>
-      <div class="footer-note">No gameplay implemented yet · Phase 01 foundation</div>
+      <div class="footer-note">4-lane racing arena ready · Phase 02</div>
     </footer>
   </div>
 
   <script src="js/config.js" defer></script>
   <script src="js/stateManager.js" defer></script>
   <script src="js/input.js" defer></script>
+  <script src="js/arena.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/gameLoop.js" defer></script>
   <script src="js/main.js" defer></script>

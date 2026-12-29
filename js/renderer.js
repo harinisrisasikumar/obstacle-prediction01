@@ -5,14 +5,16 @@
 (function (root) {
   'use strict';
 
-  const { CONFIG } = root.G0560;
+  const { CONFIG, Arena } = root.G0560;
 
   class Renderer {
     /**
      * @param {HTMLCanvasElement} canvas
      * @param {HTMLElement} container
+     * @param {object} [options]
+     * @param {Arena} [options.arena]
      */
-    constructor(canvas, container) {
+    constructor(canvas, container, options = {}) {
       this.canvas = canvas;
       this.container = container;
       this.ctx = canvas.getContext('2d');
@@ -25,6 +27,7 @@
       this.cssWidth = CONFIG.VIRTUAL_WIDTH;
       this.cssHeight = CONFIG.VIRTUAL_HEIGHT;
       this.dpr = 1;
+      this.arena = options.arena || (Arena ? new Arena() : null);
       this._resizeObserver = null;
       this._onWindowResize = this.resize.bind(this);
       this._onResizeCallbacks = new Set();
@@ -91,8 +94,24 @@
       const scaleY = this.canvas.height / this.virtualHeight;
 
       ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
-      this.drawBackdrop(ctx);
+      if (ctx.imageSmoothingEnabled !== undefined) {
+        ctx.imageSmoothingEnabled = true;
+      }
       return ctx;
+    }
+
+    /**
+     * Render the single-screen racing arena for the active state.
+     * @param {CanvasRenderingContext2D} ctx
+     * @param {number} elapsedTime
+     * @param {object} [options]
+     */
+    drawArena(ctx, elapsedTime, options = {}) {
+      if (this.arena) {
+        this.arena.render(ctx, elapsedTime, options);
+      } else {
+        this.drawBackdrop(ctx);
+      }
     }
 
     /**

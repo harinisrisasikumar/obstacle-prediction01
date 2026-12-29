@@ -42,14 +42,12 @@
       }
     }
 
-    // Register modular states (no gameplay implemented in Phase 01)
+    // Register modular states backed by the single-screen racing arena
     stateManager
       .register(GameState.MENU, {
         render(ctx) {
-          renderer.drawStatePlaceholder(ctx, stateManager.getStateTime(GameState.MENU), {
-            accentColor: CONFIG.COLORS.accent,
-            label: 'SYSTEM READY',
-            sublabel: 'G0560 Canvas Architecture · Phase 01',
+          renderer.drawArena(ctx, stateManager.getStateTime(GameState.MENU), {
+            mode: GameState.MENU,
             animate: true,
           });
         },
@@ -64,40 +62,32 @@
           playingTimeSnapshot += dt;
         },
         render(ctx) {
-          renderer.drawStatePlaceholder(ctx, playingTimeSnapshot, {
-            accentColor: CONFIG.COLORS.accent,
-            label: `PLAYING · ${playingTimeSnapshot.toFixed(1)}s`,
-            sublabel: 'Active loop & delta-time shell (gameplay pending)',
+          renderer.drawArena(ctx, playingTimeSnapshot, {
+            mode: GameState.PLAYING,
             animate: true,
           });
         },
       })
       .register(GameState.PAUSED, {
         render(ctx) {
-          renderer.drawStatePlaceholder(ctx, playingTimeSnapshot, {
-            accentColor: CONFIG.COLORS.paused,
-            label: `PAUSED · ${playingTimeSnapshot.toFixed(1)}s`,
-            sublabel: 'Delta-time progression halted',
+          renderer.drawArena(ctx, playingTimeSnapshot, {
+            mode: GameState.PAUSED,
             animate: false,
           });
         },
       })
       .register(GameState.WIN, {
         render(ctx) {
-          renderer.drawStatePlaceholder(ctx, stateManager.getStateTime(GameState.WIN), {
-            accentColor: CONFIG.COLORS.win,
-            label: 'WIN STATE',
-            sublabel: 'End-of-round outcome slot ready',
+          renderer.drawArena(ctx, stateManager.getStateTime(GameState.WIN), {
+            mode: GameState.WIN,
             animate: true,
           });
         },
       })
       .register(GameState.LOSE, {
         render(ctx) {
-          renderer.drawStatePlaceholder(ctx, stateManager.getStateTime(GameState.LOSE), {
-            accentColor: CONFIG.COLORS.lose,
-            label: 'LOSE STATE',
-            sublabel: 'Retry flow slot ready',
+          renderer.drawArena(ctx, stateManager.getStateTime(GameState.LOSE), {
+            mode: GameState.LOSE,
             animate: true,
           });
         },
@@ -212,6 +202,7 @@
     root.G0560.app = {
       stateManager,
       renderer,
+      arena: renderer.arena,
       input,
       loop,
       getState: () => stateManager.getState(),
