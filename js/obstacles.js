@@ -349,6 +349,8 @@
 
     /**
      * Advance all obstacle activation timers using delta time.
+     * Carries over any state-boundary overshoot so timing stays exact
+     * across varying frame rates.
      * @param {number} dt Delta time in seconds.
      */
     update(dt) {
@@ -356,29 +358,54 @@
       if (safeDt === 0) return;
 
       for (const obs of this._obstacles.values()) {
-        if (obs.state === ObstacleState.CLEARED) continue;
+        let remaining = safeDt;
+        let guard = 0;
 
-        obs.elapsedInState += safeDt;
+        while (remaining > 0 && obs.state !== ObstacleState.CLEARED && guard < 4) {
+          guard += 1;
 
-        if (obs.state === ObstacleState.HIDDEN) {
-          if (obs.triggerDelay !== Infinity && obs.elapsedInState >= obs.triggerDelay) {
-            if (obs.warningDuration === 0) {
+          if (obs.state === ObstacleState.HIDDEN) {
+            if (obs.triggerDelay === Infinity) {
+              obs.elapsedInState += remaining;
+              break;
+            }
+            const left = obs.triggerDelay - obs.elapsedInState;
+            if (remaining >= left) {
+              remaining -= Math.max(0, left);
+              this._setState(
+                obs,
+                obs.warningDuration === 0 ? ObstacleState.ACTIVE : ObstacleState.WARNING
+              );
+            } else {
+              obs.elapsedInState += remaining;
+              remaining = 0;
+            }
+          } else if (obs.state === ObstacleState.WARNING) {
+            const left = obs.warningDuration - obs.elapsedInState;
+            if (remaining >= left) {
+              remaining -= Math.max(0, left);
               this._setState(obs, ObstacleState.ACTIVE);
             } else {
-              this._setState(obs, ObstacleState.WARNING);
+              obs.elapsedInState += remaining;
+              obs.warningProgress =
+                obs.warningDuration > 0
+                  ? Math.min(1, obs.elapsedInState / obs.warningDuration)
+                  : 1;
+              remaining = 0;
             }
-          }
-        } else if (obs.state === ObstacleState.WARNING) {
-          obs.warningProgress =
-            obs.warningDuration > 0
-              ? Math.min(1, obs.elapsedInState / obs.warningDuration)
-              : 1;
-          if (obs.elapsedInState >= obs.warningDuration) {
-            this._setState(obs, ObstacleState.ACTIVE);
-          }
-        } else if (obs.state === ObstacleState.ACTIVE) {
-          if (obs.activeDuration !== Infinity && obs.elapsedInState >= obs.activeDuration) {
-            this._setState(obs, ObstacleState.CLEARED);
+          } else if (obs.state === ObstacleState.ACTIVE) {
+            if (obs.activeDuration === Infinity) {
+              obs.elapsedInState += remaining;
+              break;
+            }
+            const left = obs.activeDuration - obs.elapsedInState;
+            if (remaining >= left) {
+              remaining -= Math.max(0, left);
+              this._setState(obs, ObstacleState.CLEARED);
+            } else {
+              obs.elapsedInState += remaining;
+              remaining = 0;
+            }
           }
         }
       }

@@ -6,8 +6,17 @@
 (function (root) {
   'use strict';
 
-  const { CONFIG, GameState, StateManager, InputManager, Renderer, GameLoop, PlayerVehicle } =
-    root.G0560;
+  const {
+    CONFIG,
+    GameState,
+    StateManager,
+    InputManager,
+    Renderer,
+    GameLoop,
+    PlayerVehicle,
+    ObstacleManager,
+    ObstacleRenderer,
+  } = root.G0560;
 
   function initApp() {
     const container = document.getElementById('game-container');
@@ -31,6 +40,9 @@
     const input = new InputManager(window);
     const stateManager = new StateManager({ initialState: GameState.MENU });
     const player = new PlayerVehicle(renderer.arena);
+    const obstacleManager = new ObstacleManager({ arena: renderer.arena });
+    const obstacleRenderer = new ObstacleRenderer();
+    obstacleManager.loadDefaultArenaLayout();
 
     let playingTimeSnapshot = 0;
     let lastTelemetryUpdate = 0;
@@ -51,11 +63,12 @@
       }
     }
 
-    // Register modular states backed by the racing arena and player vehicle
+    // Register modular states backed by the racing arena, hidden obstacles, and player vehicle
     stateManager
       .register(GameState.MENU, {
         onEnter() {
           player.reset();
+          obstacleManager.reset();
           updateSpeedHUD();
         },
         update(dt) {
@@ -66,6 +79,10 @@
             mode: GameState.MENU,
             animate: true,
           });
+          obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
+            elapsedTime: stateManager.getStateTime(GameState.MENU),
+            animate: true,
+          });
           player.render(ctx, { animate: true });
         },
       })
@@ -74,17 +91,23 @@
           if (from !== GameState.PAUSED || (payload && payload.restart)) {
             playingTimeSnapshot = 0;
             player.reset();
+            obstacleManager.reset();
             updateSpeedHUD();
           }
         },
         update(dt) {
           playingTimeSnapshot += dt;
+          obstacleManager.update(dt);
           player.update(dt, input.getAxis());
           updateSpeedHUD();
         },
         render(ctx) {
           renderer.drawArena(ctx, playingTimeSnapshot, {
             mode: GameState.PLAYING,
+            animate: true,
+          });
+          obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
+            elapsedTime: playingTimeSnapshot,
             animate: true,
           });
           player.render(ctx, { animate: true });
@@ -96,6 +119,10 @@
             mode: GameState.PAUSED,
             animate: false,
           });
+          obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
+            elapsedTime: playingTimeSnapshot,
+            animate: false,
+          });
           player.render(ctx, { animate: false });
         },
       })
@@ -105,6 +132,10 @@
             mode: GameState.WIN,
             animate: true,
           });
+          obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
+            elapsedTime: playingTimeSnapshot,
+            animate: false,
+          });
           player.render(ctx, { animate: false });
         },
       })
@@ -113,6 +144,10 @@
           renderer.drawArena(ctx, stateManager.getStateTime(GameState.LOSE), {
             mode: GameState.LOSE,
             animate: true,
+          });
+          obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
+            elapsedTime: playingTimeSnapshot,
+            animate: false,
           });
           player.render(ctx, { animate: false });
         },
@@ -229,6 +264,8 @@
       renderer,
       arena: renderer.arena,
       player,
+      obstacleManager,
+      obstacleRenderer,
       input,
       loop,
       getState: () => stateManager.getState(),

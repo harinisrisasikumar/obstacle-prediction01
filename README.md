@@ -2,7 +2,17 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 04 — Racing Physics (Current)
+## Phase 05 — Hidden Obstacle System (Current)
+
+Introduces a decoupled, reusable hidden hazard management system split into pure data/state (`js/obstacles.js`) and presentation (`js/obstacleRenderer.js`):
+
+- **Hazard catalog (`ObstacleType`)**: `oil_slick`, `spike_strip`, `barrier`, and `sinkhole`, each with distinct dimensions, severity, warning duration, and active duration.
+- **Activation lifecycle (`ObstacleState`)**: `hidden` → `warning` → `active` → `cleared`, updated strictly via delta time with listener subscriptions and snapshot exports.
+- **Selectable warning visibility**: obstacles with `hiddenDuringWarning: true` remain **invisible** throughout both `hidden` and `warning` states and only appear once their warning period finishes and they transition to `active`.
+- **Independent storage & queries**: supports multiple hazards across all 4 lanes via `addObstacle()`, `loadPreset()`, `trigger()`, `clear()`, `reset()`, `getVisible()`, `getWarnings()`, `getActive()`, `getCollidable()`, `getByLane()`, `getByType()`, `getSnapshot()`, and `getCounts()`.
+- **Separate renderer (`ObstacleRenderer`)**: reads plain obstacle data records and renders only visible hazards with pop-in reveal animation and crisp top-down canvas artwork.
+
+## Phase 04 — Racing Physics
 
 Extracts a dedicated delta-time arcade physics module (`js/physics.js`):
 
@@ -52,6 +62,8 @@ Builds on the Phase 01 architecture with a single-screen 2D arcade racing arena 
 │   ├── input.js        # Keyboard input manager shell
 │   ├── arena.js        # Single-screen 2D racing arena geometry, caching, and rendering
 │   ├── physics.js      # Delta-time arcade racing physics, steering curve, and rotated bounds
+│   ├── obstacles.js    # Data-only hidden hazard manager & activation state machine
+│   ├── obstacleRenderer.js # Separate Canvas renderer respecting obstacle visibility
 │   ├── player.js       # Player-controlled vehicle state, skid marks, and canvas rendering
 │   ├── renderer.js     # HiDPI canvas setup, virtual coordinate scaling, arena rendering
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta-time metrics
