@@ -2,7 +2,17 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 02 — Racing Environment (Current)
+## Phase 03 — Player Vehicle (Current)
+
+Adds a player-controlled top-down racing vehicle (`js/player.js`) with smooth arcade physics and layered canvas rendering:
+
+- **Smooth movement & handling**: forward acceleration, strong braking, gentle reverse, coast drag, speed-responsive lateral steering, and damped chassis angle tilt.
+- **Keyboard controls**: full **WASD** and **Arrow key** support (`input.getAxis()`) with page-scroll prevention for arrow/space keys.
+- **Arena boundaries**: vehicle stays strictly clamped inside the playable road edges (`trackX..trackRight`, `roadTop..roadBottom`) without jittering or bouncing.
+- **Canvas vehicle rendering & animation**: layered aerodynamic chassis with racing stripes, tinted canopy, number `01` roof badge, rear wing, steerable front wheels with scrolling tread ticks, twin flickering exhaust boost flames, high-speed streaks, headlight cones, glowing brake lights, and subtle suspension idle vibration (all frozen cleanly while paused).
+- **Live speed HUD**: displays real-time speed in `km/h` inside the compact top HUD during `playing`.
+
+## Phase 02 — Racing Environment
 
 Builds on the Phase 01 architecture with a single-screen 2D arcade racing arena (`js/arena.js`):
 
@@ -31,6 +41,7 @@ Builds on the Phase 01 architecture with a single-screen 2D arcade racing arena 
 │   ├── stateManager.js # Finite state machine with lifecycle hooks & subscriptions
 │   ├── input.js        # Keyboard input manager shell
 │   ├── arena.js        # Single-screen 2D racing arena geometry, caching, and rendering
+│   ├── player.js       # Player-controlled vehicle physics, bounds clamping, and rendering
 │   ├── renderer.js     # HiDPI canvas setup, virtual coordinate scaling, arena rendering
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta-time metrics
 │   └── main.js         # Bootstrap wiring modules, overlays, shortcuts, and telemetry
@@ -50,6 +61,6 @@ npx serve .
 | State | Keys |
 | --- | --- |
 | `menu` | `Enter` / `Space` to enter `playing` |
-| `playing` | `P` / `Esc` to pause (use HUD buttons to preview `win` / `lose`) |
+| `playing` | `WASD` / `Arrow Keys` to drive & steer, `P` / `Esc` to pause |
 | `paused` | `P` / `Esc` to resume, `R` to restart, `M` for menu |
 | `win` / `lose` | `Enter` / `R` to restart, `Esc` / `M` for menu |

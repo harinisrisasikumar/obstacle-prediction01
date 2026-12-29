@@ -58,12 +58,38 @@
       return this._keys.has(code);
     }
 
+    /**
+     * Read normalized directional and pedal state from WASD + Arrow keys.
+     * @returns {{x: number, y: number, accelerate: boolean, brake: boolean, up: boolean, down: boolean}}
+     */
+    getAxis() {
+      const accelerate = this.isDown('KeyD') || this.isDown('ArrowRight');
+      const brake = this.isDown('KeyA') || this.isDown('ArrowLeft');
+      const up = this.isDown('KeyW') || this.isDown('ArrowUp');
+      const down = this.isDown('KeyS') || this.isDown('ArrowDown');
+
+      return {
+        x: (accelerate ? 1 : 0) - (brake ? 1 : 0),
+        y: (down ? 1 : 0) - (up ? 1 : 0),
+        accelerate,
+        brake,
+        up,
+        down,
+      };
+    }
+
     _handleKeyDown(event) {
       const code = event.code;
       const wasDown = this._keys.has(code);
       this._keys.add(code);
 
-      if (code === 'Space') {
+      if (
+        code === 'Space' ||
+        code === 'ArrowUp' ||
+        code === 'ArrowDown' ||
+        code === 'ArrowLeft' ||
+        code === 'ArrowRight'
+      ) {
         const tag = event.target && event.target.tagName;
         if (tag !== 'BUTTON' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
           event.preventDefault();

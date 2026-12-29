@@ -6,12 +6,14 @@
 (function (root) {
   'use strict';
 
-  const { CONFIG, GameState, StateManager, InputManager, Renderer, GameLoop } = root.G0560;
+  const { CONFIG, GameState, StateManager, InputManager, Renderer, GameLoop, PlayerVehicle } =
+    root.G0560;
 
   function initApp() {
     const container = document.getElementById('game-container');
     const canvas = document.getElementById('game-canvas');
     const statusBadge = document.getElementById('status-badge');
+    const hudSpeed = document.getElementById('hud-speed');
     const telFps = document.getElementById('tel-fps');
     const telDt = document.getElementById('tel-dt');
     const telSize = document.getElementById('tel-size');
@@ -28,9 +30,16 @@
     const renderer = new Renderer(canvas, container);
     const input = new InputManager(window);
     const stateManager = new StateManager({ initialState: GameState.MENU });
+    const player = new PlayerVehicle(renderer.arena);
 
     let playingTimeSnapshot = 0;
     let lastTelemetryUpdate = 0;
+
+    function updateSpeedHUD() {
+      if (!hudSpeed) return;
+      const kmh = Math.round(Math.abs(player.getSpeed()) * 0.45);
+      hudSpeed.textContent = player.getSpeed() < -1 ? `-${kmh} km/h` : `${kmh} km/h`;
+    }
 
     function syncUI(activeState) {
       if (statusBadge) {
@@ -42,30 +51,43 @@
       }
     }
 
-    // Register modular states backed by the single-screen racing arena
+    // Register modular states backed by the racing arena and player vehicle
     stateManager
       .register(GameState.MENU, {
+        onEnter() {
+          player.reset();
+          updateSpeedHUD();
+        },
+        update(dt) {
+          player.animTime += dt;
+        },
         render(ctx) {
           renderer.drawArena(ctx, stateManager.getStateTime(GameState.MENU), {
             mode: GameState.MENU,
             animate: true,
           });
+          player.render(ctx, { animate: true });
         },
       })
       .register(GameState.PLAYING, {
         onEnter({ from, payload }) {
           if (from !== GameState.PAUSED || (payload && payload.restart)) {
             playingTimeSnapshot = 0;
+            player.reset();
+            updateSpeedHUD();
           }
         },
         update(dt) {
           playingTimeSnapshot += dt;
+          player.update(dt, input.getAxis());
+          updateSpeedHUD();
         },
         render(ctx) {
           renderer.drawArena(ctx, playingTimeSnapshot, {
             mode: GameState.PLAYING,
             animate: true,
           });
+          player.render(ctx, { animate: true });
         },
       })
       .register(GameState.PAUSED, {
@@ -74,6 +96,7 @@
             mode: GameState.PAUSED,
             animate: false,
           });
+          player.render(ctx, { animate: false });
         },
       })
       .register(GameState.WIN, {
@@ -82,6 +105,7 @@
             mode: GameState.WIN,
             animate: true,
           });
+          player.render(ctx, { animate: false });
         },
       })
       .register(GameState.LOSE, {
@@ -90,6 +114,7 @@
             mode: GameState.LOSE,
             animate: true,
           });
+          player.render(ctx, { animate: false });
         },
       });
 
@@ -203,6 +228,7 @@
       stateManager,
       renderer,
       arena: renderer.arena,
+      player,
       input,
       loop,
       getState: () => stateManager.getState(),
