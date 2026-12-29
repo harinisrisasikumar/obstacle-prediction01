@@ -2,7 +2,14 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 19 — Win & Lose States (Current)
+## Phase 20 — Final Testing & Optimization (Release)
+
+Completed end-to-end verification and final release across all 20 JavaScript modules:
+
+- **Zero syntax or runtime errors**: all 20 modules in `js/` pass `node --check` and full E2E simulation.
+- **Full gameplay coverage**: verified WASD/Arrow controls, delta-time physics, warning indicators & countdowns, single-activation guards, AABB/ellipse collision & invulnerability, scoring/dodge streaks, audio unlock/mute/volume, capped visual effects, pause/resume freeze, restart reset, Level 1 → Level 2 progression, Victory/Game Over states, and responsive HiDPI scaling across desktop and mobile.
+
+## Phase 19 — Win & Lose States
 
 Completes victory and game-over states across both levels:
 
