@@ -90,7 +90,20 @@
 
     function loadCurrentLevel() {
       const level = levelManager.getCurrent();
+      const bal = level.balance || {};
       renderer.arena.setTheme(level.theme || 'classic');
+      if (typeof bal.maxSpeed === 'number') {
+        player.cfg.MAX_SPEED = bal.maxSpeed;
+      }
+      if (typeof bal.invulnerabilityDuration === 'number') {
+        collisionSystem.invulnerabilityDuration = bal.invulnerabilityDuration;
+      }
+      if (typeof bal.hitSpeedRetention === 'number') {
+        collisionSystem.hitSpeedRetention = bal.hitSpeedRetention;
+      }
+      if (typeof bal.oilSpeedRetention === 'number') {
+        collisionSystem.oilSpeedRetention = bal.oilSpeedRetention;
+      }
       hudSystem.roundDuration = level.roundDuration;
       obstacleManager.loadPreset(level.buildSpecs(renderer.arena));
       hudSystem.reset(obstacleManager.getCounts().total);

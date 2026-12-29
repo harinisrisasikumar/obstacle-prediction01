@@ -40,7 +40,14 @@
    * @returns {Array<object>}
    */
   function getLevelTwoSpecs(arena) {
-    return generateCompetingWaves(arena, { waveCount: 4, prefix: 'lvl2' });
+    return generateCompetingWaves(arena, {
+      waveCount: 4,
+      prefix: 'lvl2',
+      baseDelayStart: 0.45,
+      waveInterval: 0.62,
+      startWarning: 1.4,
+      warningDecay: 0.1,
+    });
   }
 
   const LEVELS = Object.freeze([
@@ -51,15 +58,27 @@
       roundDuration: 60,
       minDodgedToComplete: 0,
       showTutorial: true,
+      balance: Object.freeze({
+        maxSpeed: 420,
+        invulnerabilityDuration: 1.8,
+        hitSpeedRetention: 0.6,
+        oilSpeedRetention: 0.78,
+      }),
       buildSpecs: getLevelOneSpecs,
     }),
     Object.freeze({
       id: 2,
       name: 'Night Circuit',
       theme: 'night',
-      roundDuration: 50,
+      roundDuration: 48,
       minDodgedToComplete: 0,
       showTutorial: false,
+      balance: Object.freeze({
+        maxSpeed: 485,
+        invulnerabilityDuration: 1.35,
+        hitSpeedRetention: 0.42,
+        oilSpeedRetention: 0.62,
+      }),
       buildSpecs: getLevelTwoSpecs,
     }),
   ]);

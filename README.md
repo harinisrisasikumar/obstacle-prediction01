@@ -2,7 +2,14 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 13 — Advanced Hazard Patterns (Current)
+## Phase 14 — Difficulty Balancing (Current)
+
+Applies explicit per-level balance profiles so Level 1 stays beginner-friendly and Level 2 is moderately challenging yet fair:
+
+- **Level 1 (`Tutorial Run`)**: `420 px/s` max speed, `60s` timer, `1.8s` invulnerability, gentler knockback (`0.60` / `0.78`), and generous warnings (`2.2s → 1.35s`).
+- **Level 2 (`Night Circuit`)**: `485 px/s` max speed, `48s` timer, `1.35s` invulnerability, stronger knockback (`0.42` / `0.62`), and tuned competing waves (`1.4s → 0.85s` floor).
+
+## Phase 13 — Advanced Hazard Patterns
 
 Introduces a procedural competing hazard pattern generator (`js/patterns.js`) powering Level 2:
 

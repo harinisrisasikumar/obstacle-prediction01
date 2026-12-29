@@ -106,6 +106,10 @@
         typeof options.invulnerabilityDuration === 'number' && options.invulnerabilityDuration > 0
           ? options.invulnerabilityDuration
           : 1.5;
+      this.hitSpeedRetention =
+        typeof options.hitSpeedRetention === 'number' ? options.hitSpeedRetention : 0.45;
+      this.oilSpeedRetention =
+        typeof options.oilSpeedRetention === 'number' ? options.oilSpeedRetention : 0.65;
       this.hitboxInset = typeof options.hitboxInset === 'number' ? options.hitboxInset : 6;
 
       this.lives = this.maxLives;
@@ -235,7 +239,10 @@
 
         // Arcade impact feedback: reduce forward speed slightly on collision
         if (typeof player.vx === 'number') {
-          player.vx *= obs.type === ObstacleType.OIL_SLICK ? 0.65 : 0.45;
+          player.vx *=
+            obs.type === ObstacleType.OIL_SLICK
+              ? this.oilSpeedRetention
+              : this.hitSpeedRetention;
         }
 
         const impactX = (player.x + obs.x) * 0.5;

@@ -92,6 +92,10 @@
   function generateCompetingWaves(arena, options = {}) {
     const waveCount = typeof options.waveCount === 'number' && options.waveCount > 0 ? options.waveCount : 4;
     const prefix = options.prefix || 'adv';
+    const baseDelayStart = typeof options.baseDelayStart === 'number' ? options.baseDelayStart : 0.4;
+    const waveInterval = typeof options.waveInterval === 'number' ? options.waveInterval : 0.62;
+    const startWarning = typeof options.startWarning === 'number' ? options.startWarning : 1.4;
+    const warningDecay = typeof options.warningDecay === 'number' ? options.warningDecay : 0.1;
     const rng = createRng(options.seed);
 
     const start = arena.startLineX;
@@ -101,7 +105,7 @@
 
     for (let w = 0; w < waveCount; w += 1) {
       const waveFrac = 0.21 + (w / Math.max(1, waveCount - 1)) * 0.67;
-      const baseDelay = 0.35 + w * 0.58;
+      const baseDelay = baseDelayStart + w * waveInterval;
       // Alternate dual and triple competing waves
       const blockedCount = w % 2 === 0 ? 2 : 3;
       const lanes = selectWaveLanes(w, laneCount, blockedCount, rng);
@@ -115,7 +119,7 @@
         const xJitter = (i - (lanes.length - 1) / 2) * 0.035 + (rng() - 0.5) * 0.015;
         const x = Math.round(start + len * Math.max(0.18, Math.min(0.93, waveFrac + xJitter)));
 
-        const baseWarning = 1.35 - w * 0.12 - i * 0.05;
+        const baseWarning = startWarning - w * warningDecay - i * 0.04;
         const warningDuration = Math.max(MIN_FAIR_WARNING, Number(baseWarning.toFixed(2)));
         const triggerDelay = Number((baseDelay + i * 0.09).toFixed(2));
 
