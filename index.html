@@ -14,7 +14,7 @@
         <span class="brand-title">Obstacle Prediction</span>
       </div>
       <div class="header-meta">
-        <span class="phase-pill">Phase 07 · Hazard Timing</span>
+        <span class="phase-pill">Phase 08 · Collision Detection</span>
         <span id="status-badge" class="status-badge" data-state="menu">MENU</span>
       </div>
     </header>
@@ -56,6 +56,10 @@
             <div id="hud-active-chip" class="hud-chip hud-chip-active" data-active="false">
               <span class="hud-label">Active</span>
               <span id="hud-active" class="hud-value">0</span>
+            </div>
+            <div id="hud-lives-chip" class="hud-chip hud-chip-lives" data-low="false" data-shield="false">
+              <span class="hud-label">Lives</span>
+              <span id="hud-lives" class="hud-value">♥♥♥</span>
             </div>
           </div>
           <div class="hud-controls">
@@ -116,7 +120,7 @@
         <span>dt: <strong id="tel-dt">0.0 ms</strong></span>
         <span>Viewport: <strong id="tel-size">1280×720</strong></span>
       </div>
-      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 07</div>
+      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 08</div>
     </footer>
   </div>
 
@@ -129,6 +133,7 @@
   <script src="js/obstacleRenderer.js" defer></script>
   <script src="js/warnings.js" defer></script>
   <script src="js/warningRenderer.js" defer></script>
+  <script src="js/collision.js" defer></script>
   <script src="js/player.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/gameLoop.js" defer></script>
