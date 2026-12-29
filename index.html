@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>G0560 — Obstacle Prediction</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-code">G0560</span>
+        <span class="brand-title">Obstacle Prediction</span>
+      </div>
+      <div class="header-meta">
+        <span class="phase-pill">Phase 01 · Architecture</span>
+        <span id="status-badge" class="status-badge" data-state="menu">MENU</span>
+      </div>
+    </header>
+
+    <main class="stage-area">
+      <div id="game-container" class="game-container" tabindex="0" aria-label="G0560 Obstacle Prediction game viewport">
+        <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+        <!-- Menu State Overlay -->
+        <section id="overlay-menu" class="state-overlay is-active" data-overlay="menu" aria-label="Main Menu">
+          <div class="overlay-card">
+            <p class="eyebrow">G0560 SIMULATION SHELL</p>
+            <h1 class="overlay-title">Obstacle Prediction</h1>
+            <p class="overlay-subtitle">
+              Canvas rendering loop, delta-time timing, and modular state machine ready.
+              Gameplay systems will be introduced in subsequent phases.
+            </p>
+            <div class="overlay-actions">
+              <button id="btn-start" type="button" class="btn btn-primary">Enter Playing State</button>
+            </div>
+            <p class="overlay-hint">Shortcut: <kbd>Enter</kbd> or <kbd>Space</kbd> to start</p>
+          </div>
+        </section>
+
+        <!-- Playing State Minimal HUD Shell -->
+        <div id="hud-playing" class="playing-hud" data-overlay="playing" aria-live="polite">
+          <div class="hud-chip">
+            <span class="hud-label">State</span>
+            <span class="hud-value">PLAYING</span>
+          </div>
+          <div class="hud-controls">
+            <button id="btn-pause" type="button" class="btn btn-ghost btn-sm">Pause <kbd>P</kbd></button>
+            <button id="btn-trigger-win" type="button" class="btn btn-ghost btn-sm">Test Win</button>
+            <button id="btn-trigger-lose" type="button" class="btn btn-ghost btn-sm">Test Lose</button>
+          </div>
+        </div>
+
+        <!-- Paused State Overlay -->
+        <section id="overlay-paused" class="state-overlay" data-overlay="paused" aria-label="Paused">
+          <div class="overlay-card">
+            <p class="eyebrow">STATE · PAUSED</p>
+            <h2 class="overlay-title">Paused</h2>
+            <p class="overlay-subtitle">Simulation timer suspended cleanly with zero delta-time spike on resume.</p>
+            <div class="overlay-actions">
+              <button id="btn-resume" type="button" class="btn btn-primary">Resume</button>
+              <button id="btn-pause-restart" type="button" class="btn btn-secondary">Restart</button>
+              <button id="btn-pause-menu" type="button" class="btn btn-ghost">Main Menu</button>
+            </div>
+            <p class="overlay-hint">Shortcut: <kbd>P</kbd> or <kbd>Esc</kbd> to resume</p>
+          </div>
+        </section>
+
+        <!-- Win State Overlay -->
+        <section id="overlay-win" class="state-overlay" data-overlay="win" aria-label="Win">
+          <div class="overlay-card accent-win">
+            <p class="eyebrow">STATE · WIN</p>
+            <h2 class="overlay-title">Victory State</h2>
+            <p class="overlay-subtitle">Win state transition verified. End-of-round metrics will appear in a later phase.</p>
+            <div class="overlay-actions">
+              <button id="btn-win-replay" type="button" class="btn btn-primary">Play Again</button>
+              <button id="btn-win-menu" type="button" class="btn btn-ghost">Main Menu</button>
+            </div>
+            <p class="overlay-hint">Shortcut: <kbd>R</kbd> or <kbd>Enter</kbd> to restart</p>
+          </div>
+        </section>
+
+        <!-- Lose State Overlay -->
+        <section id="overlay-lose" class="state-overlay" data-overlay="lose" aria-label="Lose">
+          <div class="overlay-card accent-lose">
+            <p class="eyebrow">STATE · LOSE</p>
+            <h2 class="overlay-title">Defeat State</h2>
+            <p class="overlay-subtitle">Lose state transition verified. Collision and retry details will appear in a later phase.</p>
+            <div class="overlay-actions">
+              <button id="btn-lose-retry" type="button" class="btn btn-primary">Retry</button>
+              <button id="btn-lose-menu" type="button" class="btn btn-ghost">Main Menu</button>
+            </div>
+            <p class="overlay-hint">Shortcut: <kbd>R</kbd> or <kbd>Enter</kbd> to retry</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <div class="telemetry" aria-label="Loop telemetry">
+        <span>FPS: <strong id="tel-fps">--</strong></span>
+        <span>dt: <strong id="tel-dt">0.0 ms</strong></span>
+        <span>Viewport: <strong id="tel-size">1280×720</strong></span>
+      </div>
+      <div class="footer-note">No gameplay implemented yet · Phase 01 foundation</div>
+    </footer>
+  </div>
+
+  <script src="js/config.js" defer></script>
+  <script src="js/stateManager.js" defer></script>
+  <script src="js/input.js" defer></script>
+  <script src="js/renderer.js" defer></script>
+  <script src="js/gameLoop.js" defer></script>
+  <script src="js/main.js" defer></script>
+</body>
+</html>

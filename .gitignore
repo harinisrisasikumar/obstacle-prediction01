@@ -1,0 +1,17 @@
+# Dependencies & caches
+node_modules/
+.cache/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs & temporary files
+*.log
+tmp/
+*.tmp
