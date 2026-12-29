@@ -210,8 +210,7 @@
      */
     render(ctx, options = {}) {
       const animate = options.animate !== false;
-      const blinkAlpha = typeof options.alpha === 'number' ? options.alpha : 1;
-      const hitFlash = typeof options.hitFlash === 'number' ? options.hitFlash : 0;
+      const invulnerable = Boolean(options.invulnerable);
       const speedRatio = this.getSpeedRatio();
       const idleJitter =
         animate && !this.hitBoundary.top && !this.hitBoundary.bottom
@@ -224,26 +223,11 @@
       }
 
       ctx.save();
-      ctx.globalAlpha = Math.max(0.15, Math.min(1, blinkAlpha));
-      ctx.translate(this.x, this.y + idleJitter);
-
-      // Soft crimson aura during active damage flash
-      if (hitFlash > 0.05) {
-        ctx.save();
-        ctx.rotate(this.angle);
-        ctx.strokeStyle = `rgba(251, 113, 133, ${(hitFlash * 0.9).toFixed(3)})`;
-        ctx.lineWidth = 4;
-        this._roundRect(
-          ctx,
-          -this.halfLength - 4,
-          -this.halfWidth - 4,
-          this.length + 8,
-          this.width + 8,
-          12
-        );
-        ctx.stroke();
-        ctx.restore();
+      if (invulnerable && animate) {
+        const blinkOn = Math.floor(this.animTime * 14) % 2 === 0;
+        ctx.globalAlpha = blinkOn ? 0.38 : 0.92;
       }
+      ctx.translate(this.x, this.y + idleJitter);
 
       // Soft speed lines trailing behind at high speed
       if (speedRatio > 0.55) {

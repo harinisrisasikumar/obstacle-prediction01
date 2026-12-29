@@ -4,13 +4,12 @@ A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
 ## Phase 08 — Collision Detection (Current)
 
-Adds sprite-matched collision detection, lives tracking, temporary invulnerability, and impact feedback (`js/collision.js`):
+Adds sprite-based collision detection, damage feedback, temporary invulnerability, and life tracking (`js/collision.js`):
 
-- **Sprite-matched hitboxes**: inset AABB-vs-AABB checks for rectangular hazards (`barrier`, `spike_strip`) and Ellipse-vs-AABB checks for rounded hazards (`oil_slick`, `sinkhole`).
-- **Strict hidden/inactive ignoring**: tests only `ObstacleState.ACTIVE && obs.collidable === true` obstacles; `hidden`, `warning`, and `cleared` hazards never deal damage.
-- **No repeated damage per obstacle**: tracks hit obstacle IDs in a per-run set so lingering inside or returning to the same hazard never drains a second life until `reset()`.
-- **Lives & temporary invulnerability**: 3-life arcade health tracking with `1.35s` post-hit grace period, vehicle blink feedback, and automatic transition to `LOSE` when lives hit `0`.
-- **Collision animations & damage feedback**: radial spark/debris particles, expanding shockwave ring, floating impact callout (`SLIP!`, `SPIKES!`, `CRASH!`, `DROP!`), micro screen shake, crimson screen-edge flash, impact velocity reaction, and live `#hud-lives` heart display.
+- **Accurate hitbox tests**: uses `aabbOverlap` for angular hazards (`barrier`, `spike_strip`) and `rectEllipseOverlap` for rounded hazards (`oil_slick`, `sinkhole`), with slightly inset player bounds for fair near-misses.
+- **Ignores hidden hazards**: strictly skips any obstacle that is not `ObstacleState.ACTIVE` and `collidable`.
+- **Single-damage guard**: tracks already-hit obstacle IDs (`_hitObstacleIds`) and grants `1.5s` temporary invulnerability after each hit so one collision never deals repeated damage.
+- **Collision feedback & animations**: expanding crimson shockwave ring, `HIT!` callout, radial spark particles, brief screen shake, road damage flash border, speed knockback, invulnerability blink on the player car, and a live `#hud-lives` chip transitioning to `LOSE` when lives hit `0`.
 
 ## Phase 07 — Hazard Timing
 
@@ -99,7 +98,7 @@ Builds on the Phase 01 architecture with a single-screen 2D arcade racing arena 
 │   ├── obstacleRenderer.js # Separate Canvas renderer respecting obstacle visibility
 │   ├── warnings.js     # Warning descriptors, urgency escalation, and reveal flashes
 │   ├── warningRenderer.js # Flashing lights, arrows, ground zones, and hazard signals
-│   ├── collision.js    # Sprite-matched collision detection, lives, immunity, and hit FX
+│   ├── collision.js    # AABB/ellipse collision detection, lives, invulnerability & effects
 │   ├── player.js       # Player-controlled vehicle state, skid marks, and canvas rendering
 │   ├── renderer.js     # HiDPI canvas setup, virtual coordinate scaling, arena rendering
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta-time metrics

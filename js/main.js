@@ -53,7 +53,11 @@
     const obstacleRenderer = new ObstacleRenderer();
     const warningSystem = new WarningSystem(obstacleManager, { arena: renderer.arena });
     const warningRenderer = new WarningRenderer();
-    const collisionSystem = new CollisionSystem();
+    const collisionSystem = new CollisionSystem({
+      maxLives: CONFIG.COLLISION.MAX_LIVES,
+      invulnerabilityDuration: CONFIG.COLLISION.INVULNERABILITY_DURATION,
+      hitboxInset: CONFIG.COLLISION.HITBOX_INSET,
+    });
     obstacleManager.loadDefaultArenaLayout();
 
     let playingTimeSnapshot = 0;
@@ -67,38 +71,8 @@
 
     function updateLivesHUD() {
       if (!hudLives || !hudLivesChip) return;
-      const lives = collisionSystem.getLives();
-      const maxLives = collisionSystem.getMaxLives();
-      hudLives.textContent = '♥'.repeat(lives) + '♡'.repeat(Math.max(0, maxLives - lives));
-      hudLivesChip.setAttribute('data-low', lives <= 1 ? 'true' : 'false');
-      hudLivesChip.setAttribute('data-shield', collisionSystem.isInvulnerable() ? 'true' : 'false');
-    }
-
-    function renderScene(ctx, mode, elapsedTime, animate) {
-      const shake = animate ? collisionSystem.getShakeOffset() : { x: 0, y: 0 };
-      ctx.save();
-      if (shake.x !== 0 || shake.y !== 0) {
-        ctx.translate(shake.x, shake.y);
-      }
-
-      renderer.drawArena(ctx, elapsedTime, { mode, animate });
-      if (mode !== GameState.MENU) {
-        warningRenderer.render(ctx, warningSystem, renderer.arena, { animate });
-      }
-      obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
-        elapsedTime: mode === GameState.MENU ? elapsedTime : playingTimeSnapshot,
-        animate,
-      });
-      player.render(ctx, {
-        animate,
-        alpha: mode === GameState.PLAYING ? collisionSystem.getInvulnerabilityBlinkAlpha() : 1,
-        hitFlash: mode === GameState.PLAYING ? collisionSystem.getDamageFlash() : 0,
-      });
-      if (mode !== GameState.MENU) {
-        collisionSystem.renderEffects(ctx, renderer.virtualWidth, renderer.virtualHeight);
-      }
-
-      ctx.restore();
+      hudLives.textContent = `${collisionSystem.lives} / ${collisionSystem.maxLives}`;
+      hudLivesChip.setAttribute('data-low', collisionSystem.lives <= 1 ? 'true' : 'false');
     }
 
     function updateWarningsHUD() {
@@ -130,7 +104,7 @@
       }
     }
 
-    // Register modular states backed by arena, hazards, warnings, collision, and player
+    // Register modular states backed by the racing arena, hidden obstacles, and player vehicle
     stateManager
       .register(GameState.MENU, {
         onEnter() {
@@ -146,7 +120,15 @@
           player.animTime += dt;
         },
         render(ctx) {
-          renderScene(ctx, GameState.MENU, stateManager.getStateTime(GameState.MENU), true);
+          renderer.drawArena(ctx, stateManager.getStateTime(GameState.MENU), {
+            mode: GameState.MENU,
+            animate: true,
+          });
+          obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
+            elapsedTime: stateManager.getStateTime(GameState.MENU),
+            animate: true,
+          });
+          player.render(ctx, { animate: true });
         },
       })
       .register(GameState.PLAYING, {
@@ -166,33 +148,82 @@
           playingTimeSnapshot += dt;
           obstacleManager.update(dt);
           warningSystem.update(dt);
+          collisionSystem.update(dt);
           player.update(dt, input.getAxis());
-          const hit = collisionSystem.update(dt, player, obstacleManager);
+          const hit = collisionSystem.check(player, obstacleManager.getCollidable());
+          if (hit) {
+            updateLivesHUD();
+            if (hit.defeated) {
+              stateManager.changeState(GameState.LOSE);
+              return;
+            }
+          }
           updateSpeedHUD();
           updateWarningsHUD();
-          updateLivesHUD();
-
-          if (hit && hit.depleted) {
-            stateManager.changeState(GameState.LOSE, { reason: 'collision', lastHit: hit });
-          }
         },
         render(ctx) {
-          renderScene(ctx, GameState.PLAYING, playingTimeSnapshot, true);
+          const shake = collisionSystem.getShakeOffset();
+          ctx.save();
+          if (shake.x !== 0 || shake.y !== 0) {
+            ctx.translate(shake.x, shake.y);
+          }
+          renderer.drawArena(ctx, playingTimeSnapshot, {
+            mode: GameState.PLAYING,
+            animate: true,
+          });
+          warningRenderer.render(ctx, warningSystem, renderer.arena, { animate: true });
+          obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
+            elapsedTime: playingTimeSnapshot,
+            animate: true,
+          });
+          player.render(ctx, {
+            animate: true,
+            invulnerable: collisionSystem.isInvulnerable(),
+          });
+          collisionSystem.renderEffects(ctx, renderer.arena);
+          ctx.restore();
         },
       })
       .register(GameState.PAUSED, {
         render(ctx) {
-          renderScene(ctx, GameState.PAUSED, playingTimeSnapshot, false);
+          renderer.drawArena(ctx, playingTimeSnapshot, {
+            mode: GameState.PAUSED,
+            animate: false,
+          });
+          warningRenderer.render(ctx, warningSystem, renderer.arena, { animate: false });
+          obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
+            elapsedTime: playingTimeSnapshot,
+            animate: false,
+          });
+          player.render(ctx, { animate: false });
         },
       })
       .register(GameState.WIN, {
         render(ctx) {
-          renderScene(ctx, GameState.WIN, stateManager.getStateTime(GameState.WIN), false);
+          renderer.drawArena(ctx, stateManager.getStateTime(GameState.WIN), {
+            mode: GameState.WIN,
+            animate: true,
+          });
+          warningRenderer.render(ctx, warningSystem, renderer.arena, { animate: false });
+          obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
+            elapsedTime: playingTimeSnapshot,
+            animate: false,
+          });
+          player.render(ctx, { animate: false });
         },
       })
       .register(GameState.LOSE, {
         render(ctx) {
-          renderScene(ctx, GameState.LOSE, stateManager.getStateTime(GameState.LOSE), false);
+          renderer.drawArena(ctx, stateManager.getStateTime(GameState.LOSE), {
+            mode: GameState.LOSE,
+            animate: true,
+          });
+          warningRenderer.render(ctx, warningSystem, renderer.arena, { animate: false });
+          obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
+            elapsedTime: playingTimeSnapshot,
+            animate: false,
+          });
+          player.render(ctx, { animate: false });
         },
       });
 

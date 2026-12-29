@@ -66,13 +66,8 @@
     }),
     COLLISION: Object.freeze({
       MAX_LIVES: 3,
-      INVULNERABILITY_DURATION: 1.35,
-      PLAYER_INSET_X: 6,
-      PLAYER_INSET_Y: 4,
-      OBSTACLE_INSET: 3,
-      SHAKE_DURATION: 0.28,
-      SHAKE_MAGNITUDE: 8,
-      FLASH_DURATION: 0.34,
+      INVULNERABILITY_DURATION: 1.5,
+      HITBOX_INSET: 6,
     }),
     COLORS: Object.freeze({
       backgroundTop: '#0b1628',

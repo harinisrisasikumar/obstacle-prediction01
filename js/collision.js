@@ -1,18 +1,11 @@
 /**
- * G0560 Obstacle Prediction — Collision Detection, Health & Damage Feedback
- * Performs sprite-matched collision checks (AABB & Ellipse-AABB) exclusively
- * against ACTIVE obstacles, prevents repeated hits from the same obstacle,
- * manages lives & temporary invulnerability, and renders impact animations.
+ * G0560 Obstacle Prediction — Collision Detection & Impact Feedback System
+ * Handles AABB vs AABB and AABB vs Ellipse/Circle checks against ACTIVE obstacles only,
+ * ignores hidden/warning/cleared obstacles, prevents repeated damage from a single
+ * collision, and renders impact sparks, shockwaves, and damage flash feedback.
  */
 (function (root) {
   'use strict';
-
-  const configModule =
-    root.G0560 && root.G0560.CONFIG
-      ? root.G0560
-      : typeof require !== 'undefined'
-        ? require('./config.js')
-        : null;
 
   const obstaclesModule =
     root.G0560 && root.G0560.ObstacleState
@@ -21,448 +14,347 @@
         ? require('./obstacles.js')
         : null;
 
-  const { CONFIG } = configModule;
   const { ObstacleState, ObstacleType } = obstaclesModule;
 
-  const IMPACT_LABELS = Object.freeze({
-    [ObstacleType.OIL_SLICK]: { text: 'SLIP!', color: '#38bdf8' },
-    [ObstacleType.SPIKE_STRIP]: { text: 'SPIKES!', color: '#fb7185' },
-    [ObstacleType.BARRIER]: { text: 'CRASH!', color: '#fbbf24' },
-    [ObstacleType.SINKHOLE]: { text: 'DROP!', color: '#f43f5e' },
-  });
-
   /**
-   * Axis-aligned rectangle overlap test.
+   * Axis-aligned bounding-box overlap test.
    * @param {{left: number, right: number, top: number, bottom: number}} a
    * @param {{left: number, right: number, top: number, bottom: number}} b
    * @returns {boolean}
    */
-  function checkAABBOverlap(a, b) {
+  function aabbOverlap(a, b) {
     return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   }
 
   /**
-   * Check overlap between an axis-aligned rectangle and an ellipse.
-   * Uses the closest point on the rectangle normalized into ellipse space.
+   * Axis-aligned bounding-box vs ellipse (circle-generalized) overlap test.
+   * Ideal for rounded hazards like oil slicks and sinkholes.
    * @param {{left: number, right: number, top: number, bottom: number}} rect
-   * @param {{cx: number, cy: number, rx: number, ry: number}} ellipse
+   * @param {number} cx
+   * @param {number} cy
+   * @param {number} rx
+   * @param {number} ry
    * @returns {boolean}
    */
-  function checkEllipseAABBOverlap(rect, ellipse) {
-    if (ellipse.rx <= 0 || ellipse.ry <= 0) return false;
-    const closestX = Math.max(rect.left, Math.min(ellipse.cx, rect.right));
-    const closestY = Math.max(rect.top, Math.min(ellipse.cy, rect.bottom));
-    const dx = (closestX - ellipse.cx) / ellipse.rx;
-    const dy = (closestY - ellipse.cy) / ellipse.ry;
-    return dx * dx + dy * dy <= 1;
+  function rectEllipseOverlap(rect, cx, cy, rx, ry) {
+    if (rx <= 0 || ry <= 0) return false;
+    const closestX = Math.max(rect.left, Math.min(cx, rect.right));
+    const closestY = Math.max(rect.top, Math.min(cy, rect.bottom));
+    const dx = (closestX - cx) / rx;
+    const dy = (closestY - cy) / ry;
+    return dx * dx + dy * dy < 1;
   }
 
   /**
-   * Compute a fair, slightly inset sprite hitbox for the player vehicle.
-   * @param {import('./player.js').PlayerVehicle} player
-   * @param {object} [cfg]
+   * Compute a slightly inset player hitbox so near-misses feel fair and arcade-accurate.
+   * @param {object} player
+   * @param {number} [inset=6]
    */
-  function getPlayerHitbox(player, cfg = CONFIG.COLLISION) {
+  function getPlayerHitbox(player, inset = 6) {
     const raw = player.getBounds();
-    const ix = cfg.PLAYER_INSET_X || 0;
-    const iy = cfg.PLAYER_INSET_Y || 0;
     return {
-      left: raw.left + ix,
-      right: raw.right - ix,
-      top: raw.top + iy,
-      bottom: raw.bottom - iy,
+      left: raw.left + inset,
+      right: raw.right - inset,
+      top: raw.top + inset,
+      bottom: raw.bottom - inset,
     };
   }
 
   /**
-   * Compute sprite-matched hitbox geometry for an active obstacle record.
+   * Test whether the player hitbox collides with a single obstacle record.
+   * Strictly ignores non-ACTIVE or non-collidable (hidden/warning/cleared) obstacles.
+   * @param {{left: number, right: number, top: number, bottom: number}} playerBox
    * @param {object} obs
-   * @param {object} [cfg]
-   */
-  function getObstacleHitbox(obs, cfg = CONFIG.COLLISION) {
-    const inset = cfg.OBSTACLE_INSET || 0;
-    const hw = Math.max(4, obs.width / 2 - inset);
-    const hh = Math.max(4, obs.height / 2 - inset);
-    const isEllipse =
-      obs.type === ObstacleType.OIL_SLICK || obs.type === ObstacleType.SINKHOLE;
-
-    return {
-      shape: isEllipse ? 'ellipse' : 'rect',
-      left: obs.x - hw,
-      right: obs.x + hw,
-      top: obs.y - hh,
-      bottom: obs.y + hh,
-      cx: obs.x,
-      cy: obs.y,
-      rx: hw,
-      ry: hh,
-    };
-  }
-
-  /**
-   * Test whether the player hitbox intersects an obstacle's sprite-matched hitbox.
-   * @param {object} playerBox
-   * @param {object} obsBox
    * @returns {boolean}
    */
-  function hitboxesOverlap(playerBox, obsBox) {
-    if (obsBox.shape === 'ellipse') {
-      return checkEllipseAABBOverlap(playerBox, obsBox);
+  function checkPlayerObstacleCollision(playerBox, obs) {
+    if (!obs || obs.state !== ObstacleState.ACTIVE || !obs.collidable) {
+      return false;
     }
-    return checkAABBOverlap(playerBox, obsBox);
+
+    // Use ellipse collision for rounded hazards, slightly-inset AABB for angular hazards
+    if (obs.type === ObstacleType.OIL_SLICK || obs.type === ObstacleType.SINKHOLE) {
+      return rectEllipseOverlap(
+        playerBox,
+        obs.x,
+        obs.y,
+        obs.width * 0.44,
+        obs.height * 0.44
+      );
+    }
+
+    const inset = 3;
+    const obsBox = {
+      left: obs.bounds.left + inset,
+      right: obs.bounds.right - inset,
+      top: obs.bounds.top + inset,
+      bottom: obs.bounds.bottom - inset,
+    };
+    return aabbOverlap(playerBox, obsBox);
   }
 
   class CollisionSystem {
     /**
      * @param {object} [options]
-     * @param {number} [options.maxLives]
-     * @param {number} [options.invulnerabilityDuration]
+     * @param {number} [options.maxLives=3]
+     * @param {number} [options.invulnerabilityDuration=1.5]
+     * @param {number} [options.hitboxInset=6]
      */
     constructor(options = {}) {
-      this.cfg = Object.assign({}, CONFIG.COLLISION, options);
-      this.maxLives =
-        typeof options.maxLives === 'number' && options.maxLives > 0
-          ? Math.floor(options.maxLives)
-          : this.cfg.MAX_LIVES;
+      this.maxLives = typeof options.maxLives === 'number' && options.maxLives > 0 ? options.maxLives : 3;
       this.invulnerabilityDuration =
-        typeof options.invulnerabilityDuration === 'number' &&
-        options.invulnerabilityDuration >= 0
+        typeof options.invulnerabilityDuration === 'number' && options.invulnerabilityDuration > 0
           ? options.invulnerabilityDuration
-          : this.cfg.INVULNERABILITY_DURATION;
+          : 1.5;
+      this.hitboxInset = typeof options.hitboxInset === 'number' ? options.hitboxInset : 6;
 
-      this._listeners = new Set();
       this.lives = this.maxLives;
       this.invulnerableTimer = 0;
+      this.damageFlash = 0;
+      this.shakeTimer = 0;
+      this.shakeIntensity = 0;
+      this.hitCount = 0;
+
+      // Track obstacle IDs already processed so a single obstacle never deals repeated damage
       this._hitObstacleIds = new Set();
-      this.totalHits = 0;
-      this.lastHit = null;
-
-      // Transient visual feedback state
+      this._effects = [];
       this._particles = [];
-      this._rings = [];
-      this._popups = [];
-      this._shakeTimer = 0;
-      this._flashTimer = 0;
-      this._shakeX = 0;
-      this._shakeY = 0;
-      this._fxTime = 0;
     }
 
-    /** Subscribe to collision events. Returns unsubscribe function. */
-    subscribe(listener) {
-      this._listeners.add(listener);
-      return () => {
-        this._listeners.delete(listener);
-      };
-    }
-
-    /** Restore health, immunity, hit history, and feedback effects for a new run. */
+    /** Reset lives, timers, per-obstacle hit guards, and visual effects. */
     reset() {
       this.lives = this.maxLives;
       this.invulnerableTimer = 0;
+      this.damageFlash = 0;
+      this.shakeTimer = 0;
+      this.shakeIntensity = 0;
+      this.hitCount = 0;
       this._hitObstacleIds.clear();
-      this.totalHits = 0;
-      this.lastHit = null;
+      this._effects = [];
       this._particles = [];
-      this._rings = [];
-      this._popups = [];
-      this._shakeTimer = 0;
-      this._flashTimer = 0;
-      this._shakeX = 0;
-      this._shakeY = 0;
-      this._fxTime = 0;
     }
 
+    /** @returns {boolean} */
     isInvulnerable() {
       return this.invulnerableTimer > 0;
     }
 
-    isDepleted() {
+    /** @returns {boolean} */
+    isDefeated() {
       return this.lives <= 0;
     }
 
-    getLives() {
-      return this.lives;
-    }
-
-    getMaxLives() {
-      return this.maxLives;
-    }
-
-    /** Returns true if this obstacle ID has already damaged the player this run. */
-    hasHitObstacle(id) {
-      return this._hitObstacleIds.has(id);
-    }
-
-    /** Current camera micro-shake offset in virtual pixels. */
+    /** @returns {{x: number, y: number}} Small deterministic-style screen shake offset. */
     getShakeOffset() {
-      return { x: this._shakeX, y: this._shakeY };
-    }
-
-    /** Current damage vignette flash intensity (0..1). */
-    getDamageFlash() {
-      return this.cfg.FLASH_DURATION > 0
-        ? Math.max(0, Math.min(1, this._flashTimer / this.cfg.FLASH_DURATION))
-        : 0;
-    }
-
-    /** Visual invulnerability blink toggle (smoothly alternates during grace period). */
-    getInvulnerabilityBlinkAlpha() {
-      if (this.invulnerableTimer <= 0) return 1;
-      const wave = Math.sin(this._fxTime * 28);
-      return wave > 0 ? 1 : 0.42;
+      if (this.shakeTimer <= 0) return { x: 0, y: 0 };
+      const decay = Math.min(1, this.shakeTimer / 0.25);
+      const amp = this.shakeIntensity * decay;
+      return {
+        x: Math.sin(this.shakeTimer * 95) * amp,
+        y: Math.cos(this.shakeTimer * 120) * amp * 0.7,
+      };
     }
 
     /**
-     * Advance invulnerability timer and collision visual effects, then check
-     * player against currently ACTIVE obstacles.
-     *
+     * Advance invulnerability, flash, shake, shockwave, and spark animations.
      * @param {number} dt Delta time in seconds.
-     * @param {import('./player.js').PlayerVehicle} player
-     * @param {import('./obstacles.js').ObstacleManager} obstacleManager
-     * @returns {object|null} Collision event record if a hit occurred this frame.
      */
-    update(dt, player, obstacleManager) {
+    update(dt) {
       const safeDt = Math.max(0, dt || 0);
-      if (safeDt === 0) return null;
+      if (safeDt === 0) return;
 
-      this._fxTime += safeDt;
-
-      // Update timers & visual effects strictly with delta time
       if (this.invulnerableTimer > 0) {
         this.invulnerableTimer = Math.max(0, this.invulnerableTimer - safeDt);
       }
-
-      if (this._flashTimer > 0) {
-        this._flashTimer = Math.max(0, this._flashTimer - safeDt);
+      if (this.damageFlash > 0) {
+        this.damageFlash = Math.max(0, this.damageFlash - safeDt * 3.2);
+      }
+      if (this.shakeTimer > 0) {
+        this.shakeTimer = Math.max(0, this.shakeTimer - safeDt);
       }
 
-      if (this._shakeTimer > 0) {
-        this._shakeTimer = Math.max(0, this._shakeTimer - safeDt);
-        const strength = (this._shakeTimer / this.cfg.SHAKE_DURATION) * this.cfg.SHAKE_MAGNITUDE;
-        this._shakeX = Math.sin(this._fxTime * 68) * strength;
-        this._shakeY = Math.cos(this._fxTime * 54) * strength * 0.7;
-      } else {
-        this._shakeX = 0;
-        this._shakeY = 0;
-      }
-
-      this._updateEffects(safeDt);
-
-      // Skip collision checks while temporarily invulnerable or depleted
-      if (!player || !obstacleManager || this.invulnerableTimer > 0 || this.lives <= 0) {
-        return null;
-      }
-
-      const playerBox = getPlayerHitbox(player, this.cfg);
-      const candidates = obstacleManager.getCollidable();
-
-      for (const obs of candidates) {
-        // Strictly ignore hidden, warning, or cleared obstacles
-        if (!obs || obs.state !== ObstacleState.ACTIVE || !obs.collidable) continue;
-        // Prevent repeated damage from a single obstacle
-        if (this._hitObstacleIds.has(obs.id)) continue;
-
-        const obsBox = getObstacleHitbox(obs, this.cfg);
-        if (hitboxesOverlap(playerBox, obsBox)) {
-          return this._registerCollision(player, obs);
+      for (let i = this._effects.length - 1; i >= 0; i -= 1) {
+        const fx = this._effects[i];
+        fx.age += safeDt;
+        if (fx.age >= fx.duration) {
+          this._effects.splice(i, 1);
         }
+      }
+
+      for (let i = this._particles.length - 1; i >= 0; i -= 1) {
+        const p = this._particles[i];
+        p.age += safeDt;
+        if (p.age >= p.duration) {
+          this._particles.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * safeDt;
+        p.y += p.vy * safeDt;
+        p.vx *= Math.exp(-3.5 * safeDt);
+        p.vy *= Math.exp(-3.5 * safeDt);
+      }
+    }
+
+    /**
+     * Check player against active/collidable obstacles and apply damage at most once
+     * per obstacle collision (and never while invulnerable).
+     * @param {object} player
+     * @param {Array<object>} obstacles
+     * @returns {object|null} Collision event record if damage was applied, otherwise null.
+     */
+    check(player, obstacles = []) {
+      if (!player || !Array.isArray(obstacles)) return null;
+
+      const playerBox = getPlayerHitbox(player, this.hitboxInset);
+
+      for (const obs of obstacles) {
+        // Strictly ignore hidden, warning, cleared, or non-collidable obstacles
+        if (!obs || obs.state !== ObstacleState.ACTIVE || !obs.collidable) {
+          continue;
+        }
+        if (this._hitObstacleIds.has(obs.id)) {
+          continue;
+        }
+        if (!checkPlayerObstacleCollision(playerBox, obs)) {
+          continue;
+        }
+
+        // Already invulnerable: ignore damage for now
+        if (this.isInvulnerable()) {
+          continue;
+        }
+
+        // Register single hit guard so this obstacle never deals repeated damage
+        this._hitObstacleIds.add(obs.id);
+        this.lives = Math.max(0, this.lives - 1);
+        this.hitCount += 1;
+        this.invulnerableTimer = this.invulnerabilityDuration;
+        this.damageFlash = 1.0;
+        this.shakeTimer = 0.28;
+        this.shakeIntensity = obs.severity >= 2 ? 9 : 6;
+
+        // Arcade impact feedback: reduce forward speed slightly on collision
+        if (typeof player.vx === 'number') {
+          player.vx *= obs.type === ObstacleType.OIL_SLICK ? 0.65 : 0.45;
+        }
+
+        const impactX = (player.x + obs.x) * 0.5;
+        const impactY = (player.y + obs.y) * 0.5;
+        this._spawnImpactEffects(impactX, impactY, obs);
+
+        return {
+          obstacleId: obs.id,
+          type: obs.type,
+          x: impactX,
+          y: impactY,
+          livesRemaining: this.lives,
+          defeated: this.lives <= 0,
+        };
       }
 
       return null;
     }
 
-    _registerCollision(player, obs) {
-      this._hitObstacleIds.add(obs.id);
-      this.totalHits += 1;
-      this.lives = Math.max(0, this.lives - 1);
-      this.invulnerableTimer = this.invulnerabilityDuration;
-      this._shakeTimer = this.cfg.SHAKE_DURATION;
-      this._flashTimer = this.cfg.FLASH_DURATION;
+    /**
+     * Render collision shockwaves, spark particles, and subtle damage flash vignette.
+     * @param {CanvasRenderingContext2D} ctx
+     * @param {import('./arena.js').Arena} arena
+     */
+    renderEffects(ctx, arena) {
+      // Shockwave rings & HIT callouts
+      for (const fx of this._effects) {
+        const t = Math.min(1, fx.age / fx.duration);
+        const alpha = 1 - t;
+        const radius = 14 + t * 56;
 
-      // Crisp arcade impact feel on vehicle velocity
-      if (obs.type === ObstacleType.OIL_SLICK) {
-        player.vx *= 0.8;
-        player.vy += (player.y <= obs.y ? -1 : 1) * 140;
-      } else {
-        player.vx *= 0.45;
+        ctx.save();
+        ctx.translate(fx.x, fx.y);
+        ctx.strokeStyle = `rgba(251, 113, 133, ${(alpha * 0.9).toFixed(3)})`;
+        ctx.lineWidth = Math.max(1, 5 * alpha);
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(255, 228, 230, ${alpha.toFixed(3)})`;
+        ctx.font = '800 13px "Cascadia Code", "Consolas", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('HIT!', 0, -18 - t * 22);
+        ctx.restore();
       }
 
-      const contactX = (player.x + obs.x) * 0.5;
-      const contactY = (player.y + obs.y) * 0.5;
-      const meta = IMPACT_LABELS[obs.type] || { text: 'HIT!', color: '#fb7185' };
-
-      this._spawnImpactEffects(contactX, contactY, meta.color, meta.text);
-
-      const event = {
-        obstacleId: obs.id,
-        obstacleType: obs.type,
-        x: contactX,
-        y: contactY,
-        livesRemaining: this.lives,
-        totalHits: this.totalHits,
-        depleted: this.lives <= 0,
-      };
-      this.lastHit = event;
-
-      for (const listener of this._listeners) {
-        listener(event);
+      // Impact sparks
+      for (const p of this._particles) {
+        const t = Math.min(1, p.age / p.duration);
+        const alpha = 1 - t;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (1 - t * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
-      return event;
+      // Damage flash overlay across arena border
+      if (this.damageFlash > 0.01 && arena) {
+        ctx.save();
+        ctx.fillStyle = `rgba(251, 113, 133, ${(this.damageFlash * 0.22).toFixed(3)})`;
+        ctx.fillRect(arena.trackX, arena.roadTop, arena.trackWidth, arena.roadHeight);
+        ctx.strokeStyle = `rgba(251, 113, 133, ${(this.damageFlash * 0.78).toFixed(3)})`;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(
+          arena.trackX + 4,
+          arena.roadTop + 4,
+          arena.trackWidth - 8,
+          arena.roadHeight - 8
+        );
+        ctx.restore();
+      }
     }
 
-    _spawnImpactEffects(x, y, color, text) {
-      // Burst of sparks & debris
+    _spawnImpactEffects(x, y, obs) {
+      this._effects.push({
+        x,
+        y,
+        type: obs.type,
+        age: 0,
+        duration: 0.45,
+      });
+
+      const colors = ['#fef08a', '#fb923c', '#fb7185', '#f8fafc'];
       const count = 14;
       for (let i = 0; i < count; i += 1) {
-        const angle = (i / count) * Math.PI * 2 + (i % 2 === 0 ? 0.14 : -0.1);
-        const speed = 95 + (i % 4) * 48;
+        const angle = (i / count) * Math.PI * 2 + (i % 3) * 0.14;
+        const speed = 90 + (i % 4) * 55;
         this._particles.push({
           x,
           y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          size: 3 + (i % 3) * 1.6,
-          color: i % 3 === 0 ? '#ffffff' : color,
-          life: 0.42 + (i % 3) * 0.08,
-          maxLife: 0.58,
+          size: 2.5 + (i % 3) * 1.2,
+          color: colors[i % colors.length],
+          age: 0,
+          duration: 0.35 + (i % 3) * 0.08,
         });
-      }
-
-      // Expanding shockwave ring
-      this._rings.push({
-        x,
-        y,
-        color,
-        age: 0,
-        duration: 0.4,
-      });
-
-      // Floating damage callout
-      this._popups.push({
-        x,
-        y: y - 22,
-        text,
-        color,
-        age: 0,
-        duration: 0.72,
-      });
-    }
-
-    _updateEffects(dt) {
-      for (let i = this._particles.length - 1; i >= 0; i -= 1) {
-        const p = this._particles[i];
-        p.life -= dt;
-        if (p.life <= 0) {
-          this._particles.splice(i, 1);
-          continue;
-        }
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        const drag = Math.exp(-5.5 * dt);
-        p.vx *= drag;
-        p.vy *= drag;
-      }
-
-      for (let i = this._rings.length - 1; i >= 0; i -= 1) {
-        const r = this._rings[i];
-        r.age += dt;
-        if (r.age >= r.duration) {
-          this._rings.splice(i, 1);
-        }
-      }
-
-      for (let i = this._popups.length - 1; i >= 0; i -= 1) {
-        const pop = this._popups[i];
-        pop.age += dt;
-        pop.y -= 34 * dt;
-        if (pop.age >= pop.duration) {
-          this._popups.splice(i, 1);
-        }
-      }
-    }
-
-    /**
-     * Render collision spark particles, shockwave rings, floating labels,
-     * and the subtle crimson screen-edge damage flash.
-     * @param {CanvasRenderingContext2D} ctx
-     * @param {number} width Virtual viewport width
-     * @param {number} height Virtual viewport height
-     */
-    renderEffects(ctx, width = CONFIG.VIRTUAL_WIDTH, height = CONFIG.VIRTUAL_HEIGHT) {
-      // Shockwave rings
-      for (const r of this._rings) {
-        const t = Math.min(1, r.age / r.duration);
-        const alpha = 1 - t;
-        ctx.save();
-        ctx.strokeStyle = r.color;
-        ctx.globalAlpha = alpha * 0.9;
-        ctx.lineWidth = Math.max(1, 5 * alpha);
-        ctx.beginPath();
-        ctx.arc(r.x, r.y, 12 + t * 56, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Impact sparks & debris
-      for (const p of this._particles) {
-        const alpha = Math.max(0, p.life / p.maxLife);
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * (0.5 + 0.5 * alpha), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // Floating impact callouts
-      for (const pop of this._popups) {
-        const t = Math.min(1, pop.age / pop.duration);
-        const alpha = t < 0.7 ? 1 : (1 - t) / 0.3;
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, alpha);
-        ctx.font = '900 18px "Cascadia Code", "Consolas", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#0f172a';
-        ctx.fillText(pop.text, pop.x + 1.5, pop.y + 1.5);
-        ctx.fillStyle = pop.color;
-        ctx.fillText(pop.text, pop.x, pop.y);
-        ctx.restore();
-      }
-
-      // Screen-edge crimson damage vignette flash
-      const flash = this.getDamageFlash();
-      if (flash > 0.01) {
-        ctx.save();
-        ctx.fillStyle = `rgba(244, 63, 94, ${(flash * 0.24).toFixed(3)})`;
-        ctx.fillRect(0, 0, width, height);
-        ctx.strokeStyle = `rgba(251, 113, 133, ${(flash * 0.75).toFixed(3)})`;
-        ctx.lineWidth = 10;
-        ctx.strokeRect(5, 5, width - 10, height - 10);
-        ctx.restore();
       }
     }
   }
 
   const namespace = (root.G0560 = root.G0560 || {});
-  namespace.CollisionSystem = CollisionSystem;
-  namespace.checkAABBOverlap = checkAABBOverlap;
-  namespace.checkEllipseAABBOverlap = checkEllipseAABBOverlap;
+  namespace.aabbOverlap = aabbOverlap;
+  namespace.rectEllipseOverlap = rectEllipseOverlap;
   namespace.getPlayerHitbox = getPlayerHitbox;
-  namespace.getObstacleHitbox = getObstacleHitbox;
-  namespace.hitboxesOverlap = hitboxesOverlap;
+  namespace.checkPlayerObstacleCollision = checkPlayerObstacleCollision;
+  namespace.CollisionSystem = CollisionSystem;
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
-      CollisionSystem,
-      checkAABBOverlap,
-      checkEllipseAABBOverlap,
+      aabbOverlap,
+      rectEllipseOverlap,
       getPlayerHitbox,
-      getObstacleHitbox,
-      hitboxesOverlap,
+      checkPlayerObstacleCollision,
+      CollisionSystem,
     };
   }
 })(typeof window !== 'undefined' ? window : globalThis);
