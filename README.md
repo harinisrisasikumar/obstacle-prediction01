@@ -2,7 +2,15 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 10 — Level 1 Tutorial (Current)
+## Phase 11 — Level 1 Completion & Progression (Current)
+
+Adds level completion rules, victory stats, and seamless in-browser progression (`js/levels.js`):
+
+- **Completion evaluation (`evaluateCompletion`)**: verifies survival (`lives > 0` and time remaining), hazard avoidance count, and reaching the checkered finish zone.
+- **Victory screen summary**: displays **Final Score**, **Completion Time**, and **Hazards Dodged**, with **Continue to Level 2** (`Enter`), **Restart Level** (`R`), and **Main Menu** actions — no page reload required.
+- **Level 2 (`Blind Hazard Sprint`)**: 8 faster, hidden-during-warning hazards across all 4 lanes with a `50s` timer.
+
+## Phase 10 — Level 1 Tutorial
 
 Develops Level 1 as a structured, gradually escalating Obstacle Prediction tutorial (`js/tutorial.js`):
 
@@ -117,6 +125,7 @@ Builds on the Phase 01 architecture with a single-screen 2D arcade racing arena 
 │   ├── collision.js    # AABB/ellipse collision detection, lives, invulnerability & effects
 │   ├── hud.js          # Score, countdown timer, dodge streaks & floating popups
 │   ├── tutorial.js     # Level 1 tutorial hazard preset & progressive instruction steps
+│   ├── levels.js       # Level manager, Level 2 preset & completion evaluator
 │   ├── player.js       # Player-controlled vehicle state, skid marks, and canvas rendering
 │   ├── renderer.js     # HiDPI canvas setup, virtual coordinate scaling, arena rendering
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta-time metrics

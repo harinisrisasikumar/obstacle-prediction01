@@ -22,12 +22,15 @@
     HudSystem,
     TutorialLevel,
     getLevelOneSpecs,
+    LevelManager,
+    evaluateCompletion,
   } = root.G0560;
 
   function initApp() {
     const container = document.getElementById('game-container');
     const canvas = document.getElementById('game-canvas');
     const statusBadge = document.getElementById('status-badge');
+    const phasePill = document.getElementById('phase-pill');
     const hudSpeed = document.getElementById('hud-speed');
     const hudScore = document.getElementById('hud-score');
     const hudScoreChip = document.getElementById('hud-score-chip');
@@ -41,9 +44,16 @@
     const hudLivesChip = document.getElementById('hud-lives-chip');
     const hudProgressFill = document.getElementById('hud-progress-fill');
     const hudProgressText = document.getElementById('hud-progress-text');
+    const hudTutorial = document.getElementById('hud-tutorial');
     const hudTutorialBadge = document.getElementById('hud-tutorial-badge');
     const hudTutorialText = document.getElementById('hud-tutorial-text');
+    const winEyebrow = document.getElementById('win-eyebrow');
+    const winTitle = document.getElementById('win-title');
     const winSummary = document.getElementById('win-summary');
+    const winScore = document.getElementById('win-score');
+    const winTime = document.getElementById('win-time');
+    const winDodged = document.getElementById('win-dodged');
+    const btnWinNext = document.getElementById('btn-win-next');
     const telFps = document.getElementById('tel-fps');
     const telDt = document.getElementById('tel-dt');
     const telSize = document.getElementById('tel-size');
@@ -76,8 +86,44 @@
       streakBonus: CONFIG.GAME.STREAK_BONUS,
     });
     const tutorial = new TutorialLevel();
-    obstacleManager.loadPreset(getLevelOneSpecs(renderer.arena));
-    hudSystem.reset(obstacleManager.getCounts().total);
+    const levelManager = new LevelManager();
+
+    function loadCurrentLevel() {
+      const level = levelManager.getCurrent();
+      hudSystem.roundDuration = level.roundDuration;
+      obstacleManager.loadPreset(level.buildSpecs(renderer.arena));
+      hudSystem.reset(obstacleManager.getCounts().total);
+      if (phasePill) {
+        phasePill.textContent = `Level ${level.id} · ${level.name}`;
+      }
+      if (hudTutorial) {
+        hudTutorial.style.display = level.showTutorial ? 'inline-flex' : 'none';
+      }
+    }
+
+    loadCurrentLevel();
+
+    function populateWinOverlay() {
+      const level = levelManager.getCurrent();
+      const total = obstacleManager.getCounts().total;
+      if (winEyebrow) {
+        winEyebrow.textContent = `LEVEL ${level.id} · COMPLETE`;
+      }
+      if (winTitle) {
+        winTitle.textContent = levelManager.hasNext() ? 'Victory!' : 'All Levels Complete!';
+      }
+      if (winSummary) {
+        winSummary.textContent = levelManager.hasNext()
+          ? `Level ${level.id} (${level.name}) cleared. Ready for the next run!`
+          : `You conquered all available levels without reloading.`;
+      }
+      if (winScore) winScore.textContent = String(hudSystem.score);
+      if (winTime) winTime.textContent = `${playingTimeSnapshot.toFixed(1)}s`;
+      if (winDodged) winDodged.textContent = `${hudSystem.dodgedCount}/${total}`;
+      if (btnWinNext) {
+        btnWinNext.style.display = levelManager.hasNext() ? 'inline-block' : 'none';
+      }
+    }
 
     function updateTutorialHUD() {
       if (!hudTutorialBadge || !hudTutorialText) return;
@@ -155,11 +201,10 @@
       .register(GameState.MENU, {
         onEnter() {
           player.reset();
-          obstacleManager.reset();
+          loadCurrentLevel();
           warningSystem.reset();
           collisionSystem.reset();
           tutorial.reset();
-          hudSystem.reset(obstacleManager.getCounts().total);
           updateSpeedHUD();
           updateWarningsHUD();
           updateLivesHUD();
@@ -186,11 +231,10 @@
           if (from !== GameState.PAUSED || (payload && payload.restart)) {
             playingTimeSnapshot = 0;
             player.reset();
-            obstacleManager.reset();
+            loadCurrentLevel();
             warningSystem.reset();
             collisionSystem.reset();
             tutorial.reset();
-            hudSystem.reset(obstacleManager.getCounts().total);
             updateSpeedHUD();
             updateWarningsHUD();
             updateLivesHUD();
@@ -223,10 +267,16 @@
             warningCount: warningSystem.getIndicators().length,
             dodgedCount: hudSystem.dodgedCount,
           });
-          if (renderer.arena.isInFinishZone(player.x)) {
-            if (winSummary) {
-              winSummary.textContent = `Score: ${hudSystem.score} · Dodged: ${hudSystem.dodgedCount}/${obstacleManager.getCounts().total} · Time left: ${hudSystem.getFormattedTime()}`;
-            }
+          if (
+            evaluateCompletion({
+              lives: collisionSystem.lives,
+              timeRemaining: hudSystem.remainingTime,
+              inFinishZone: renderer.arena.isInFinishZone(player.x),
+              dodgedCount: hudSystem.dodgedCount,
+              minDodged: levelManager.getCurrent().minDodgedToComplete,
+            })
+          ) {
+            populateWinOverlay();
             updateScoreTimerHUD();
             stateManager.changeState(GameState.WIN);
             return;
@@ -325,13 +375,22 @@
 
     bindClick('btn-start', () => stateManager.changeState(GameState.PLAYING, { restart: true }));
     bindClick('btn-pause', () => stateManager.changeState(GameState.PAUSED));
-    bindClick('btn-trigger-win', () => stateManager.changeState(GameState.WIN));
+    bindClick('btn-trigger-win', () => {
+      populateWinOverlay();
+      stateManager.changeState(GameState.WIN);
+    });
     bindClick('btn-trigger-lose', () => stateManager.changeState(GameState.LOSE));
     bindClick('btn-resume', () => stateManager.changeState(GameState.PLAYING, { resume: true }));
     bindClick('btn-pause-restart', () =>
       stateManager.changeState(GameState.PLAYING, { restart: true })
     );
     bindClick('btn-pause-menu', () => stateManager.changeState(GameState.MENU));
+    bindClick('btn-win-next', () => {
+      if (levelManager.hasNext()) {
+        levelManager.advance();
+      }
+      stateManager.changeState(GameState.PLAYING, { restart: true });
+    });
     bindClick('btn-win-replay', () =>
       stateManager.changeState(GameState.PLAYING, { restart: true })
     );
@@ -371,7 +430,12 @@
       }
 
       if (current === GameState.WIN || current === GameState.LOSE) {
-        if (code === 'Enter' || code === 'KeyR') {
+        if (code === 'Enter') {
+          if (current === GameState.WIN && levelManager.hasNext()) {
+            levelManager.advance();
+          }
+          stateManager.changeState(GameState.PLAYING, { restart: true });
+        } else if (code === 'KeyR') {
           stateManager.changeState(GameState.PLAYING, { restart: true });
         } else if (code === 'Escape' || code === 'KeyM') {
           stateManager.changeState(GameState.MENU);
@@ -426,6 +490,7 @@
       collisionSystem,
       hudSystem,
       tutorial,
+      levelManager,
       input,
       loop,
       getState: () => stateManager.getState(),

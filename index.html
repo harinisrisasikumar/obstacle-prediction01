@@ -14,7 +14,7 @@
         <span class="brand-title">Obstacle Prediction</span>
       </div>
       <div class="header-meta">
-        <span class="phase-pill">Phase 10 · Level 1 Tutorial</span>
+        <span id="phase-pill" class="phase-pill">Phase 11 · Level 1</span>
         <span id="status-badge" class="status-badge" data-state="menu">MENU</span>
       </div>
     </header>
@@ -102,14 +102,29 @@
         <!-- Win State Overlay -->
         <section id="overlay-win" class="state-overlay" data-overlay="win" aria-label="Win">
           <div class="overlay-card accent-win">
-            <p class="eyebrow">LEVEL 1 · COMPLETE</p>
-            <h2 class="overlay-title">Finish Reached!</h2>
+            <p id="win-eyebrow" class="eyebrow">LEVEL 1 · COMPLETE</p>
+            <h2 id="win-title" class="overlay-title">Victory!</h2>
             <p id="win-summary" class="overlay-subtitle">You completed the Level 1 Obstacle Prediction tutorial.</p>
+            <div class="win-stats" aria-label="Completion summary">
+              <div class="win-stat">
+                <span class="win-stat-label">Final Score</span>
+                <strong id="win-score" class="win-stat-value">0</strong>
+              </div>
+              <div class="win-stat">
+                <span class="win-stat-label">Completion Time</span>
+                <strong id="win-time" class="win-stat-value">0.0s</strong>
+              </div>
+              <div class="win-stat">
+                <span class="win-stat-label">Hazards Dodged</span>
+                <strong id="win-dodged" class="win-stat-value">0/6</strong>
+              </div>
+            </div>
             <div class="overlay-actions">
-              <button id="btn-win-replay" type="button" class="btn btn-primary">Play Again</button>
+              <button id="btn-win-next" type="button" class="btn btn-primary">Continue to Level 2</button>
+              <button id="btn-win-replay" type="button" class="btn btn-secondary">Restart Level</button>
               <button id="btn-win-menu" type="button" class="btn btn-ghost">Main Menu</button>
             </div>
-            <p class="overlay-hint">Shortcut: <kbd>R</kbd> or <kbd>Enter</kbd> to restart</p>
+            <p class="overlay-hint">Shortcut: <kbd>Enter</kbd> to continue · <kbd>R</kbd> to restart</p>
           </div>
         </section>
 
@@ -135,7 +150,7 @@
         <span>dt: <strong id="tel-dt">0.0 ms</strong></span>
         <span>Viewport: <strong id="tel-size">1280×720</strong></span>
       </div>
-      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 10</div>
+      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 11</div>
     </footer>
   </div>
 
@@ -151,6 +166,7 @@
   <script src="js/collision.js" defer></script>
   <script src="js/hud.js" defer></script>
   <script src="js/tutorial.js" defer></script>
+  <script src="js/levels.js" defer></script>
   <script src="js/player.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/gameLoop.js" defer></script>
