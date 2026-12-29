@@ -503,6 +503,10 @@
       .register(GameState.WIN, {
         onEnter() {
           audio.stopMusic();
+          effects.startFireworks(renderer.arena);
+        },
+        update(dt) {
+          effects.updateFireworks(dt, renderer.arena);
         },
         render(ctx) {
           renderer.drawArena(ctx, stateManager.getStateTime(GameState.WIN), {
@@ -515,6 +519,7 @@
             animate: false,
           });
           player.render(ctx, { animate: false });
+          effects.renderFireworks(ctx);
         },
       })
       .register(GameState.LOSE, {

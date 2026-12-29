@@ -17,6 +17,9 @@
     constructor() {
       this._particles = [];
       this._streaks = [];
+      this._fireworks = [];
+      this._fireworkTimer = 0;
+      this._fireworkActive = false;
       this._transitionAlpha = 0;
       this._dangerLevel = 0;
       this._exhaustAccum = 0;
@@ -28,11 +31,96 @@
     reset() {
       this._particles = [];
       this._streaks = [];
+      this._fireworks = [];
+      this._fireworkTimer = 0;
+      this._fireworkActive = false;
       this._transitionAlpha = 0;
       this._dangerLevel = 0;
       this._exhaustAccum = 0;
       this._streakAccum = 0;
       this._clock = 0;
+    }
+
+    /** Begin spawning celebratory firework/cracker bursts (used on WIN screen). */
+    startFireworks(arena) {
+      this._fireworkActive = true;
+      this._fireworkTimer = 0;
+      if (arena) {
+        this._spawnCrackerBurst(arena.width * 0.25, arena.height * 0.3);
+        this._spawnCrackerBurst(arena.width * 0.75, arena.height * 0.28);
+      }
+    }
+
+    /** Advance firework bursts and spark trails. */
+    updateFireworks(dt, arena) {
+      const safeDt = Math.max(0, dt || 0);
+      if (safeDt === 0) return;
+
+      if (this._fireworkActive && arena) {
+        this._fireworkTimer += safeDt;
+        if (this._fireworkTimer >= 0.42) {
+          this._fireworkTimer = 0;
+          const x = arena.width * (0.14 + Math.random() * 0.72);
+          const y = arena.height * (0.15 + Math.random() * 0.5);
+          this._spawnCrackerBurst(x, y);
+        }
+      }
+
+      for (let i = this._fireworks.length - 1; i >= 0; i -= 1) {
+        const fw = this._fireworks[i];
+        fw.age += safeDt;
+        if (fw.age >= fw.duration) {
+          this._fireworks.splice(i, 1);
+          continue;
+        }
+        fw.x += fw.vx * safeDt;
+        fw.y += fw.vy * safeDt;
+        fw.vy += 120 * safeDt; // subtle gravity arc
+        fw.vx *= Math.exp(-1.6 * safeDt);
+      }
+    }
+
+    /** Render colorful cracker/firework sparks. */
+    renderFireworks(ctx) {
+      for (const fw of this._fireworks) {
+        const t = Math.min(1, fw.age / fw.duration);
+        const alpha = Math.max(0, 1 - t * t);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = fw.color;
+        ctx.beginPath();
+        ctx.arc(fw.x, fw.y, fw.size * (1 - t * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    _spawnCrackerBurst(x, y) {
+      const palettes = [
+        ['#fbbf24', '#fef08a', '#fb923c'],
+        ['#34d399', '#6ee7b7', '#ffffff'],
+        ['#38bdf8', '#7dd3fc', '#e0f2fe'],
+        ['#fb7185', '#f472b6', '#fde68a'],
+      ];
+      const colors = palettes[Math.floor(Math.random() * palettes.length)];
+      const count = 22;
+      for (let i = 0; i < count; i += 1) {
+        const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
+        const speed = 75 + Math.random() * 145;
+        this._fireworks.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 2.5 + Math.random() * 2.5,
+          color: colors[i % colors.length],
+          age: 0,
+          duration: 0.7 + Math.random() * 0.45,
+        });
+      }
+      if (this._fireworks.length > 140) {
+        this._fireworks.splice(0, this._fireworks.length - 140);
+      }
     }
 
     /** Trigger a brief smooth screen fade transition. */
