@@ -103,6 +103,12 @@
       this._initialSpecs = [];
       this._listeners = new Set();
       this._nextId = 1;
+      this._simulationTime = 0;
+    }
+
+    /** @returns {number} Authoritative elapsed simulation seconds since last reset. */
+    getSimulationTime() {
+      return this._simulationTime;
     }
 
     /**
@@ -181,6 +187,9 @@
           ? spec.initialState
           : ObstacleState.HIDDEN;
 
+      const activationTime =
+        triggerDelay === Infinity ? Infinity : triggerDelay + warningDuration;
+
       const record = {
         id,
         type,
@@ -196,14 +205,22 @@
         triggerDelay,
         warningDuration,
         activeDuration,
+        activationTime,
         elapsedInState: 0,
+        remainingInState: 0,
+        countdown: 0,
         warningProgress: initialState === ObstacleState.ACTIVE ? 1 : 0,
+        activeProgress: 0,
+        activationCount: initialState === ObstacleState.ACTIVE ? 1 : 0,
+        hasActivated:
+          initialState === ObstacleState.ACTIVE || initialState === ObstacleState.CLEARED,
         visible: false,
         collidable: false,
         severity: typeof spec.severity === 'number' ? spec.severity : preset.severity,
         metadata: spec.metadata ? Object.assign({}, spec.metadata) : {},
       };
 
+      this._syncTimingFields(record);
       record.bounds = getObstacleBounds(record);
       record.visible = isObstacleVisible(record);
       record.collidable = record.state === ObstacleState.ACTIVE;
@@ -312,6 +329,7 @@
       this._obstacles.clear();
       this._initialSpecs = [];
       this._nextId = 1;
+      this._simulationTime = 0;
     }
 
     /** Remove a single obstacle by id. */
@@ -321,12 +339,14 @@
 
     /**
      * Immediately begin an obstacle's warning period (or activate if warningDuration is 0).
+     * Refuses to re-trigger any obstacle that has already activated until `reset()` is called.
      * @param {string} id
      * @returns {boolean}
      */
     trigger(id) {
       const obs = this._obstacles.get(id);
-      if (!obs || obs.state !== ObstacleState.HIDDEN) return false;
+      if (!obs || obs.hasActivated || obs.state !== ObstacleState.HIDDEN) return false;
+      obs.activationTime = this._simulationTime + obs.warningDuration;
       if (obs.warningDuration === 0) {
         this._setState(obs, ObstacleState.ACTIVE);
       } else {
@@ -357,21 +377,28 @@
       const safeDt = Math.max(0, dt || 0);
       if (safeDt === 0) return;
 
+      this._simulationTime += safeDt;
+
       for (const obs of this._obstacles.values()) {
         let remaining = safeDt;
         let guard = 0;
+        const eps = 1e-9;
 
         while (remaining > 0 && obs.state !== ObstacleState.CLEARED && guard < 4) {
           guard += 1;
 
           if (obs.state === ObstacleState.HIDDEN) {
+            if (obs.hasActivated) {
+              this._setState(obs, ObstacleState.CLEARED);
+              break;
+            }
             if (obs.triggerDelay === Infinity) {
               obs.elapsedInState += remaining;
               break;
             }
             const left = obs.triggerDelay - obs.elapsedInState;
-            if (remaining >= left) {
-              remaining -= Math.max(0, left);
+            if (remaining + eps >= left) {
+              remaining = Math.max(0, remaining - Math.max(0, left));
               this._setState(
                 obs,
                 obs.warningDuration === 0 ? ObstacleState.ACTIVE : ObstacleState.WARNING
@@ -382,15 +409,11 @@
             }
           } else if (obs.state === ObstacleState.WARNING) {
             const left = obs.warningDuration - obs.elapsedInState;
-            if (remaining >= left) {
-              remaining -= Math.max(0, left);
+            if (remaining + eps >= left) {
+              remaining = Math.max(0, remaining - Math.max(0, left));
               this._setState(obs, ObstacleState.ACTIVE);
             } else {
               obs.elapsedInState += remaining;
-              obs.warningProgress =
-                obs.warningDuration > 0
-                  ? Math.min(1, obs.elapsedInState / obs.warningDuration)
-                  : 1;
               remaining = 0;
             }
           } else if (obs.state === ObstacleState.ACTIVE) {
@@ -399,8 +422,8 @@
               break;
             }
             const left = obs.activeDuration - obs.elapsedInState;
-            if (remaining >= left) {
-              remaining -= Math.max(0, left);
+            if (remaining + eps >= left) {
+              remaining = Math.max(0, remaining - Math.max(0, left));
               this._setState(obs, ObstacleState.CLEARED);
             } else {
               obs.elapsedInState += remaining;
@@ -408,6 +431,8 @@
             }
           }
         }
+
+        this._syncTimingFields(obs);
       }
     }
 
@@ -485,6 +510,7 @@
     _rebuildFromInitialSpecs() {
       this._obstacles.clear();
       this._nextId = 1;
+      this._simulationTime = 0;
       for (const spec of this._initialSpecs) {
         this.addObstacle(spec);
       }
@@ -496,17 +522,70 @@
       return Math.max(0, Math.min(this.arena.laneCount - 1, idx));
     }
 
+    _syncTimingFields(obs) {
+      if (obs.state === ObstacleState.HIDDEN) {
+        obs.remainingInState =
+          obs.triggerDelay === Infinity
+            ? Infinity
+            : Math.max(0, obs.triggerDelay - obs.elapsedInState);
+        obs.countdown =
+          obs.remainingInState === Infinity
+            ? Infinity
+            : obs.remainingInState + obs.warningDuration;
+        obs.warningProgress = 0;
+        obs.activeProgress = 0;
+      } else if (obs.state === ObstacleState.WARNING) {
+        obs.remainingInState = Math.max(0, obs.warningDuration - obs.elapsedInState);
+        obs.countdown = obs.remainingInState;
+        obs.warningProgress =
+          obs.warningDuration > 0
+            ? Math.min(1, obs.elapsedInState / obs.warningDuration)
+            : 1;
+        obs.activeProgress = 0;
+      } else if (obs.state === ObstacleState.ACTIVE) {
+        obs.remainingInState =
+          obs.activeDuration === Infinity
+            ? Infinity
+            : Math.max(0, obs.activeDuration - obs.elapsedInState);
+        obs.countdown = 0;
+        obs.warningProgress = 1;
+        obs.activeProgress =
+          obs.activeDuration === Infinity || obs.activeDuration <= 0
+            ? 0
+            : Math.min(1, obs.elapsedInState / obs.activeDuration);
+      } else {
+        obs.remainingInState = 0;
+        obs.countdown = 0;
+        obs.warningProgress = obs.hasActivated ? 1 : 0;
+        obs.activeProgress = obs.hasActivated ? 1 : 0;
+      }
+    }
+
     _setState(obs, nextState) {
       const prevState = obs.state;
       if (prevState === nextState) return;
 
+      // Single-activation guard: never re-enter WARNING or ACTIVE after activating until reset()
+      if (
+        obs.hasActivated &&
+        (nextState === ObstacleState.HIDDEN ||
+          nextState === ObstacleState.WARNING ||
+          nextState === ObstacleState.ACTIVE)
+      ) {
+        return;
+      }
+
       obs.state = nextState;
       obs.elapsedInState = 0;
+
       if (nextState === ObstacleState.ACTIVE) {
-        obs.warningProgress = 1;
-      } else if (nextState === ObstacleState.HIDDEN) {
-        obs.warningProgress = 0;
+        obs.hasActivated = true;
+        obs.activationCount += 1;
+      } else if (nextState === ObstacleState.CLEARED && prevState === ObstacleState.ACTIVE) {
+        obs.hasActivated = true;
       }
+
+      this._syncTimingFields(obs);
       obs.visible = isObstacleVisible(obs);
       obs.collidable = nextState === ObstacleState.ACTIVE;
 
@@ -516,6 +595,7 @@
           obstacle: obs,
           from: prevState,
           to: nextState,
+          simulationTime: this._simulationTime,
         });
       }
     }

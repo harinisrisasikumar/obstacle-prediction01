@@ -48,6 +48,30 @@
           ctx.scale(eased, eased);
         }
 
+        // Subtle fade-out right before clearing
+        if (
+          obs.state === ObstacleState.ACTIVE &&
+          typeof obs.remainingInState === 'number' &&
+          obs.remainingInState < 0.3
+        ) {
+          ctx.globalAlpha = Math.max(0.15, obs.remainingInState / 0.3);
+        }
+
+        // Fresh activation crimson glow halo signaling active danger
+        if (obs.state === ObstacleState.ACTIVE && obs.elapsedInState < 0.55) {
+          const glowAlpha = (1 - obs.elapsedInState / 0.55) * 0.55;
+          ctx.save();
+          ctx.strokeStyle = `rgba(251, 113, 133, ${glowAlpha.toFixed(3)})`;
+          ctx.lineWidth = 3.5;
+          ctx.strokeRect(
+            -obs.width / 2 - 5,
+            -obs.height / 2 - 5,
+            obs.width + 10,
+            obs.height + 10
+          );
+          ctx.restore();
+        }
+
         switch (obs.type) {
           case ObstacleType.OIL_SLICK:
             this._drawOilSlick(ctx, obs, elapsedTime, animate);
@@ -64,6 +88,24 @@
           default:
             this._drawFallback(ctx, obs);
             break;
+        }
+
+        // Compact active-duration drain bar below active hazards
+        if (
+          obs.state === ObstacleState.ACTIVE &&
+          typeof obs.activeDuration === 'number' &&
+          obs.activeDuration !== Infinity &&
+          obs.activeDuration > 0
+        ) {
+          const barW = Math.min(64, Math.max(32, obs.width));
+          const barH = 4;
+          const barY = obs.height / 2 + 6;
+          const ratio = Math.max(0, Math.min(1, 1 - (obs.activeProgress || 0)));
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+          ctx.fillRect(-barW / 2, barY, barW, barH);
+          ctx.fillStyle = ratio < 0.25 ? '#fbbf24' : '#fb7185';
+          ctx.fillRect(-barW / 2, barY, barW * ratio, barH);
         }
 
         ctx.restore();

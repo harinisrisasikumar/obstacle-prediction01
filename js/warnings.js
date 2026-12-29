@@ -52,7 +52,15 @@
    */
   function getWarningDescriptor(obs, elapsedTime = 0) {
     const progress = Math.max(0, Math.min(1, obs.warningProgress || 0));
-    const remaining = Math.max(0, (obs.warningDuration || 0) - (obs.elapsedInState || 0));
+    const remaining =
+      typeof obs.remainingInState === 'number'
+        ? Math.max(0, obs.remainingInState)
+        : Math.max(0, (obs.warningDuration || 0) - (obs.elapsedInState || 0));
+    const countdown = typeof obs.countdown === 'number' ? Math.max(0, obs.countdown) : remaining;
+    const activationTime =
+      typeof obs.activationTime === 'number'
+        ? obs.activationTime
+        : elapsedTime + countdown;
 
     let urgency = WarningUrgency.LOW;
     if (progress >= 0.72) {
@@ -61,10 +69,14 @@
       urgency = WarningUrgency.MEDIUM;
     }
 
-    // Flash cadence accelerates smoothly from calm caution (2.5 Hz) to urgent strobe (9.5 Hz)
+    // Flash cadence synchronized directly to the obstacle's own warning elapsed timer
+    // so flashing always locks onto peak urgency as countdown hits 0.
+    const syncTime =
+      typeof obs.elapsedInState === 'number' ? obs.elapsedInState : elapsedTime;
     const flashRateHz = 2.5 + progress * 7.0;
-    const flashWave = (Math.sin(elapsedTime * Math.PI * 2 * flashRateHz) + 1) * 0.5;
-    const flashOn = flashWave >= 0.42;
+    const phase = syncTime * Math.PI * 2 * (2.2 + progress * 3.8);
+    const flashWave = (Math.sin(phase) + 1) * 0.5;
+    const flashOn = progress >= 0.94 ? true : flashWave >= 0.42;
 
     // Ground target zone starts slightly wider (approximate area) and tightens toward activation
     const spread = 1.32 - progress * 0.28;
@@ -87,12 +99,14 @@
       approxHeight,
       progress,
       remaining,
+      countdown,
+      activationTime,
       urgency,
       color: URGENCY_COLORS[urgency],
       flashRateHz,
       flashWave,
       flashOn,
-      arrowOffset: (elapsedTime * (42 + progress * 58)) % 24,
+      arrowOffset: (syncTime * (42 + progress * 58)) % 24,
       severity: obs.severity || 1,
     };
   }
@@ -116,6 +130,7 @@
           : 0.45;
       this._elapsedTime = 0;
       this._revealFlashes = [];
+      this._dangerPulse = 0;
       this._unsubscribe = this.obstacleManager.subscribe(this._handleObstacleEvent.bind(this));
     }
 
@@ -131,17 +146,32 @@
     reset() {
       this._elapsedTime = 0;
       this._revealFlashes = [];
+      this._dangerPulse = 0;
+    }
+
+    /** @returns {number} Brief 0..1 intensity pulse fired when a hazard turns dangerous. */
+    getDangerPulse() {
+      return this._dangerPulse;
     }
 
     /**
      * Advance warning visual clock and fade any WARNING -> ACTIVE reveal flashes.
+     * Uses ObstacleManager's authoritative clock when available to stay synchronized.
      * @param {number} dt Delta time in seconds.
      */
     update(dt) {
       const safeDt = Math.max(0, dt || 0);
       if (safeDt === 0) return;
 
-      this._elapsedTime += safeDt;
+      if (typeof this.obstacleManager.getSimulationTime === 'function') {
+        this._elapsedTime = this.obstacleManager.getSimulationTime();
+      } else {
+        this._elapsedTime += safeDt;
+      }
+
+      if (this._dangerPulse > 0) {
+        this._dangerPulse = Math.max(0, this._dangerPulse - safeDt * 3.8);
+      }
 
       for (let i = this._revealFlashes.length - 1; i >= 0; i -= 1) {
         const flash = this._revealFlashes[i];
@@ -198,7 +228,7 @@
 
     _handleObstacleEvent(event) {
       if (!event || event.event !== 'stateChange') return;
-      if (event.from === ObstacleState.WARNING && event.to === ObstacleState.ACTIVE) {
+      if (event.to === ObstacleState.ACTIVE) {
         const obs = event.obstacle;
         this._revealFlashes.push({
           obstacleId: obs.id,
@@ -207,9 +237,11 @@
           y: obs.y,
           width: obs.width,
           height: obs.height,
+          severity: obs.severity || 1,
           age: 0,
           duration: this.revealFlashDuration,
         });
+        this._dangerPulse = Math.max(this._dangerPulse, obs.severity >= 2 ? 0.95 : 0.55);
       }
     }
   }

@@ -2,7 +2,16 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 06 — Warning Indicators (Current)
+## Phase 07 — Hazard Timing (Current)
+
+Hardens timed obstacle activation, warning synchronization, and active-danger feedback:
+
+- **Explicit countdown & progress fields**: every obstacle tracks `activationTime`, `remainingInState`, `countdown`, `warningProgress`, `activeProgress`, `hasActivated`, and `activationCount` driven by a single authoritative simulation clock (`obstacleManager.getSimulationTime()`).
+- **Single-activation guarantee**: once an obstacle activates (`hasActivated === true`), repeat calls to `trigger()` or further `update(dt)` steps cannot reactivate it until `reset()` is called.
+- **Synchronized warning indicators**: `WarningSystem` locks onto `ObstacleManager`'s clock and each obstacle's `elapsedInState` / `remainingInState`, rendering live numeric countdown badges (`1.2s`, `0.4s`) that hit peak flash right as activation fires.
+- **Active danger feedback**: expanding shockwave + `ACTIVE` callout burst, brief crimson arena edge pulse, glowing danger rim around newly active hazards, active-duration drain bar, subtle pre-clear fade, and live `#hud-active` chip.
+
+## Phase 06 — Warning Indicators
 
 Implements the core **Obstacle Prediction** warning system split into descriptor/transition logic (`js/warnings.js`) and Canvas presentation (`js/warningRenderer.js`):
 

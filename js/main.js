@@ -27,6 +27,8 @@
     const hudSpeed = document.getElementById('hud-speed');
     const hudWarnings = document.getElementById('hud-warnings');
     const hudWarningsChip = document.getElementById('hud-warnings-chip');
+    const hudActive = document.getElementById('hud-active');
+    const hudActiveChip = document.getElementById('hud-active-chip');
     const telFps = document.getElementById('tel-fps');
     const telDt = document.getElementById('tel-dt');
     const telSize = document.getElementById('tel-size');
@@ -60,15 +62,21 @@
     }
 
     function updateWarningsHUD() {
-      if (!hudWarnings || !hudWarningsChip) return;
-      const indicators = warningSystem.getIndicators();
-      hudWarnings.textContent = String(indicators.length);
-      if (indicators.length === 0) {
-        hudWarningsChip.setAttribute('data-alert', 'false');
-      } else if (indicators.some((ind) => ind.urgency === 'high')) {
-        hudWarningsChip.setAttribute('data-alert', 'high');
-      } else {
-        hudWarningsChip.setAttribute('data-alert', 'true');
+      if (hudWarnings && hudWarningsChip) {
+        const indicators = warningSystem.getIndicators();
+        hudWarnings.textContent = String(indicators.length);
+        if (indicators.length === 0) {
+          hudWarningsChip.setAttribute('data-alert', 'false');
+        } else if (indicators.some((ind) => ind.urgency === 'high')) {
+          hudWarningsChip.setAttribute('data-alert', 'high');
+        } else {
+          hudWarningsChip.setAttribute('data-alert', 'true');
+        }
+      }
+      if (hudActive && hudActiveChip) {
+        const activeCount = obstacleManager.getCounts().active;
+        hudActive.textContent = String(activeCount);
+        hudActiveChip.setAttribute('data-active', activeCount > 0 ? 'true' : 'false');
       }
     }
 

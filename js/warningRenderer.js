@@ -38,9 +38,25 @@
         }
       }
 
-      // 3. Expanding reveal transition flashes when WARNING finishes -> ACTIVE
+      // 3. Expanding reveal transition flashes when hazards become ACTIVE
       for (const flash of flashes) {
         this._drawRevealFlash(ctx, flash);
+      }
+
+      // 4. Subtle crimson arena border pulse on fresh hazard activation
+      const dangerPulse =
+        typeof warningSystem.getDangerPulse === 'function' ? warningSystem.getDangerPulse() : 0;
+      if (dangerPulse > 0.01) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(251, 113, 133, ${(dangerPulse * 0.45).toFixed(3)})`;
+        ctx.lineWidth = 6;
+        ctx.strokeRect(
+          arena.trackX + 3,
+          arena.roadTop + 3,
+          arena.trackWidth - 6,
+          arena.roadHeight - 6
+        );
+        ctx.restore();
       }
     }
 
@@ -196,6 +212,20 @@
       ctx.fillText('!', 0, 1);
       ctx.restore();
 
+      // Synchronized numeric countdown badge above diamond
+      const cdY = -(ind.approxHeight / 2) - 10;
+      const cdText = `${ind.remaining.toFixed(1)}s`;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.fillRect(-19, cdY - 7.5, 38, 15);
+      ctx.strokeStyle = this._hexToRgba(ind.color, 0.85);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-19, cdY - 7.5, 38, 15);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 9.5px "Cascadia Code", "Consolas", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(cdText, 0, cdY + 0.5);
+
       // Crisp short signal tag below diamond (OIL / SPK / BLK / PIT)
       const tagY = ind.approxHeight / 2 + 11;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
@@ -293,6 +323,16 @@
       ctx.beginPath();
       ctx.ellipse(0, 0, rx * 0.85, ry * 0.85, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Brief "DANGER" / "ACTIVE" burst label rising slightly as ring expands
+      if (t < 0.78) {
+        const labelAlpha = Math.max(0, 1 - t / 0.78);
+        ctx.fillStyle = `rgba(255, 228, 230, ${labelAlpha.toFixed(3)})`;
+        ctx.font = '800 10px "Cascadia Code", "Consolas", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('ACTIVE', 0, -flash.height / 2 - 10 - t * 14);
+      }
 
       ctx.restore();
     }
