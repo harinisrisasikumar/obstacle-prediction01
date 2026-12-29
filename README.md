@@ -2,7 +2,15 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 09 — Score & Timer HUD (Current)
+## Phase 10 — Level 1 Tutorial (Current)
+
+Develops Level 1 as a structured, gradually escalating Obstacle Prediction tutorial (`js/tutorial.js`):
+
+- **Progressive hazard curve**: starts with generous visible-warning hazards (`2.2s` oil slick, `1.9s` barrier), then introduces staggered pairs and hidden-during-warning hazards (`1.6s` spike strip, `1.4s` barrier, `1.35s` sinkhole) before the finish line.
+- **Non-blocking tutorial prompts**: compact bottom-edge pill banner guiding players through **movement**, **hazard prediction**, **countdown interpretation**, and **obstacle avoidance** (`STEP 1/4` → `STEP 4/4`).
+- **Finish-line win condition**: crossing the checkered finish line completes Level 1 and displays the player's final score, dodged count, and remaining time.
+
+## Phase 09 — Score & Timer HUD
 
 Adds a compact, high-readability racing HUD and obstacle avoidance scoring system (`js/hud.js`):
 
@@ -108,6 +116,7 @@ Builds on the Phase 01 architecture with a single-screen 2D arcade racing arena 
 │   ├── warningRenderer.js # Flashing lights, arrows, ground zones, and hazard signals
 │   ├── collision.js    # AABB/ellipse collision detection, lives, invulnerability & effects
 │   ├── hud.js          # Score, countdown timer, dodge streaks & floating popups
+│   ├── tutorial.js     # Level 1 tutorial hazard preset & progressive instruction steps
 │   ├── player.js       # Player-controlled vehicle state, skid marks, and canvas rendering
 │   ├── renderer.js     # HiDPI canvas setup, virtual coordinate scaling, arena rendering
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta-time metrics

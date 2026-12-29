@@ -14,7 +14,7 @@
         <span class="brand-title">Obstacle Prediction</span>
       </div>
       <div class="header-meta">
-        <span class="phase-pill">Phase 09 · Score &amp; Timer HUD</span>
+        <span class="phase-pill">Phase 10 · Level 1 Tutorial</span>
         <span id="status-badge" class="status-badge" data-state="menu">MENU</span>
       </div>
     </header>
@@ -78,6 +78,10 @@
             <button id="btn-trigger-win" type="button" class="btn btn-ghost btn-sm">Test Win</button>
             <button id="btn-trigger-lose" type="button" class="btn btn-ghost btn-sm">Test Lose</button>
           </div>
+          <div id="hud-tutorial" class="tutorial-banner" aria-live="polite">
+            <span id="hud-tutorial-badge" class="tutorial-badge">STEP 1/4</span>
+            <span id="hud-tutorial-text" class="tutorial-text">Hold D / → to accelerate and W/S or ↑/↓ to change lanes</span>
+          </div>
         </div>
 
         <!-- Paused State Overlay -->
@@ -98,9 +102,9 @@
         <!-- Win State Overlay -->
         <section id="overlay-win" class="state-overlay" data-overlay="win" aria-label="Win">
           <div class="overlay-card accent-win">
-            <p class="eyebrow">STATE · WIN</p>
-            <h2 class="overlay-title">Victory State</h2>
-            <p class="overlay-subtitle">Win state transition verified. End-of-round metrics will appear in a later phase.</p>
+            <p class="eyebrow">LEVEL 1 · COMPLETE</p>
+            <h2 class="overlay-title">Finish Reached!</h2>
+            <p id="win-summary" class="overlay-subtitle">You completed the Level 1 Obstacle Prediction tutorial.</p>
             <div class="overlay-actions">
               <button id="btn-win-replay" type="button" class="btn btn-primary">Play Again</button>
               <button id="btn-win-menu" type="button" class="btn btn-ghost">Main Menu</button>
@@ -131,7 +135,7 @@
         <span>dt: <strong id="tel-dt">0.0 ms</strong></span>
         <span>Viewport: <strong id="tel-size">1280×720</strong></span>
       </div>
-      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 09</div>
+      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 10</div>
     </footer>
   </div>
 
@@ -146,6 +150,7 @@
   <script src="js/warningRenderer.js" defer></script>
   <script src="js/collision.js" defer></script>
   <script src="js/hud.js" defer></script>
+  <script src="js/tutorial.js" defer></script>
   <script src="js/player.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/gameLoop.js" defer></script>

@@ -20,17 +20,19 @@
     WarningRenderer,
     CollisionSystem,
     HudSystem,
+    TutorialLevel,
+    getLevelOneSpecs,
   } = root.G0560;
 
   function initApp() {
     const container = document.getElementById('game-container');
     const canvas = document.getElementById('game-canvas');
     const statusBadge = document.getElementById('status-badge');
+    const hudSpeed = document.getElementById('hud-speed');
     const hudScore = document.getElementById('hud-score');
     const hudScoreChip = document.getElementById('hud-score-chip');
     const hudTimer = document.getElementById('hud-timer');
     const hudTimerChip = document.getElementById('hud-timer-chip');
-    const hudSpeed = document.getElementById('hud-speed');
     const hudWarnings = document.getElementById('hud-warnings');
     const hudWarningsChip = document.getElementById('hud-warnings-chip');
     const hudActive = document.getElementById('hud-active');
@@ -39,6 +41,9 @@
     const hudLivesChip = document.getElementById('hud-lives-chip');
     const hudProgressFill = document.getElementById('hud-progress-fill');
     const hudProgressText = document.getElementById('hud-progress-text');
+    const hudTutorialBadge = document.getElementById('hud-tutorial-badge');
+    const hudTutorialText = document.getElementById('hud-tutorial-text');
+    const winSummary = document.getElementById('win-summary');
     const telFps = document.getElementById('tel-fps');
     const telDt = document.getElementById('tel-dt');
     const telSize = document.getElementById('tel-size');
@@ -70,8 +75,16 @@
       dodgePoints: CONFIG.GAME.DODGE_POINTS,
       streakBonus: CONFIG.GAME.STREAK_BONUS,
     });
-    obstacleManager.loadDefaultArenaLayout();
+    const tutorial = new TutorialLevel();
+    obstacleManager.loadPreset(getLevelOneSpecs(renderer.arena));
     hudSystem.reset(obstacleManager.getCounts().total);
+
+    function updateTutorialHUD() {
+      if (!hudTutorialBadge || !hudTutorialText) return;
+      const step = tutorial.getCurrentStep();
+      hudTutorialBadge.textContent = step.badge;
+      hudTutorialText.textContent = step.text;
+    }
 
     let playingTimeSnapshot = 0;
     let lastTelemetryUpdate = 0;
@@ -145,11 +158,13 @@
           obstacleManager.reset();
           warningSystem.reset();
           collisionSystem.reset();
+          tutorial.reset();
           hudSystem.reset(obstacleManager.getCounts().total);
           updateSpeedHUD();
           updateWarningsHUD();
           updateLivesHUD();
           updateScoreTimerHUD();
+          updateTutorialHUD();
         },
         update(dt) {
           player.animTime += dt;
@@ -174,11 +189,13 @@
             obstacleManager.reset();
             warningSystem.reset();
             collisionSystem.reset();
+            tutorial.reset();
             hudSystem.reset(obstacleManager.getCounts().total);
             updateSpeedHUD();
             updateWarningsHUD();
             updateLivesHUD();
             updateScoreTimerHUD();
+            updateTutorialHUD();
           }
         },
         update(dt) {
@@ -187,7 +204,8 @@
           warningSystem.update(dt);
           collisionSystem.update(dt);
           hudSystem.update(dt);
-          player.update(dt, input.getAxis());
+          const axis = input.getAxis();
+          player.update(dt, axis);
           const allObstacles = obstacleManager.getAll();
           const hit = collisionSystem.check(player, obstacleManager.getCollidable());
           if (hit) {
@@ -200,6 +218,19 @@
             }
           }
           hudSystem.checkAvoidance(player, allObstacles);
+          tutorial.update(dt, {
+            playerMoved: axis.x !== 0 || axis.y !== 0,
+            warningCount: warningSystem.getIndicators().length,
+            dodgedCount: hudSystem.dodgedCount,
+          });
+          if (renderer.arena.isInFinishZone(player.x)) {
+            if (winSummary) {
+              winSummary.textContent = `Score: ${hudSystem.score} · Dodged: ${hudSystem.dodgedCount}/${obstacleManager.getCounts().total} · Time left: ${hudSystem.getFormattedTime()}`;
+            }
+            updateScoreTimerHUD();
+            stateManager.changeState(GameState.WIN);
+            return;
+          }
           if (hudSystem.isTimeUp()) {
             updateScoreTimerHUD();
             stateManager.changeState(GameState.LOSE);
@@ -208,6 +239,7 @@
           updateSpeedHUD();
           updateWarningsHUD();
           updateScoreTimerHUD();
+          updateTutorialHUD();
         },
         render(ctx) {
           const shake = collisionSystem.getShakeOffset();
@@ -393,6 +425,7 @@
       warningRenderer,
       collisionSystem,
       hudSystem,
+      tutorial,
       input,
       loop,
       getState: () => stateManager.getState(),
