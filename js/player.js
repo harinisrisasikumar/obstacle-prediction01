@@ -13,6 +13,13 @@
         ? require('./config.js')
         : null;
 
+  const physicsModule =
+    root.G0560 && root.G0560.RacingPhysics
+      ? root.G0560.RacingPhysics
+      : typeof require !== 'undefined'
+        ? require('./physics.js')
+        : null;
+
   const { CONFIG } = configModule;
 
   class PlayerVehicle {
@@ -44,7 +51,12 @@
       this.throttle = 0;
       this.isAccelerating = false;
       this.isBraking = false;
+      this.isSliding = false;
+      this.turnFactor = this.cfg.MIN_STEER_FACTOR;
+      this.accelX = 0;
       this.steerInput = 0;
+      this.skidMarks = [];
+      this._skidEmitAccum = 0;
       this.hitBoundary = { left: false, right: false, top: false, bottom: false };
 
       this.reset();
@@ -64,7 +76,12 @@
       this.throttle = 0;
       this.isAccelerating = false;
       this.isBraking = false;
+      this.isSliding = false;
+      this.turnFactor = this.cfg.MIN_STEER_FACTOR;
+      this.accelX = 0;
       this.steerInput = 0;
+      this.skidMarks = [];
+      this._skidEmitAccum = 0;
       this.hitBoundary = { left: false, right: false, top: false, bottom: false };
     }
 
@@ -78,22 +95,42 @@
       return Math.min(1, Math.abs(this.vx) / this.cfg.MAX_SPEED);
     }
 
+    /** @returns {{speed: number, speedRatio: number, lateralSpeed: number, accelX: number, turnFactor: number, angle: number, isSliding: boolean, isBraking: boolean, hitBoundary: object}} */
+    getPhysicsTelemetry() {
+      return {
+        speed: this.vx,
+        speedRatio: this.getSpeedRatio(),
+        lateralSpeed: this.vy,
+        accelX: this.accelX,
+        turnFactor: this.turnFactor,
+        angle: this.angle,
+        isSliding: this.isSliding,
+        isBraking: this.isBraking,
+        hitBoundary: { ...this.hitBoundary },
+      };
+    }
+
     /** @returns {{x: number, y: number, width: number, height: number, left: number, right: number, top: number, bottom: number}} */
     getBounds() {
+      const extents = physicsModule.computeRotatedHalfExtents(
+        this.halfLength,
+        this.halfWidth,
+        this.angle
+      );
       return {
         x: this.x,
         y: this.y,
-        width: this.length,
-        height: this.width,
-        left: this.x - this.halfLength,
-        right: this.x + this.halfLength,
-        top: this.y - this.halfWidth,
-        bottom: this.y + this.halfWidth,
+        width: extents.halfX * 2,
+        height: extents.halfY * 2,
+        left: this.x - extents.halfX,
+        right: this.x + extents.halfX,
+        top: this.y - extents.halfY,
+        bottom: this.y + extents.halfY,
       };
     }
 
     /**
-     * Advance vehicle physics and animation.
+     * Advance vehicle physics and animation using delta time.
      * @param {number} dt Delta time in seconds (already clamped by GameLoop).
      * @param {{x: number, y: number, accelerate?: boolean, brake?: boolean}} controls
      */
@@ -101,98 +138,67 @@
       const safeDt = Math.max(0, dt || 0);
       if (safeDt === 0) return;
 
-      const cfg = this.cfg;
-      const moveX = Math.max(-1, Math.min(1, controls.x || 0));
-      const moveY = Math.max(-1, Math.min(1, controls.y || 0));
-
       this.animTime += safeDt;
-      this.steerInput = moveY;
-      this.isAccelerating = moveX > 0;
-      this.isBraking = moveX < 0;
+      this.steerInput = Math.max(-1, Math.min(1, controls.y || 0));
 
-      // Longitudinal acceleration / braking / natural coast drag
-      if (moveX > 0) {
-        this.vx += cfg.ACCELERATION * moveX * safeDt;
-        this.throttle = Math.min(1, this.throttle + safeDt * 6.5);
-      } else if (moveX < 0) {
-        if (this.vx > 0) {
-          this.vx = Math.max(0, this.vx - cfg.BRAKE_DECEL * safeDt);
-        } else {
-          this.vx -= cfg.REVERSE_ACCEL * safeDt;
-        }
-        this.throttle = Math.max(0, this.throttle - safeDt * 9);
-      } else {
-        this.throttle = Math.max(0, this.throttle - safeDt * 5);
-        if (this.vx > 0) {
-          this.vx = Math.max(0, this.vx - cfg.DRAG * safeDt);
-        } else if (this.vx < 0) {
-          this.vx = Math.min(0, this.vx + cfg.DRAG * safeDt);
-        }
-      }
+      const result = physicsModule.stepVehiclePhysics(
+        this,
+        controls,
+        safeDt,
+        this.cfg,
+        this.arena.getBounds(),
+        { halfLength: this.halfLength, halfWidth: this.halfWidth }
+      );
 
-      this.vx = Math.max(-cfg.MAX_REVERSE_SPEED, Math.min(cfg.MAX_SPEED, this.vx));
+      this.hitBoundary = result.hitBoundary;
+      this.turnFactor = result.turnFactor;
+      this.isAccelerating = result.isAccelerating;
+      this.isBraking = result.isBraking;
+      this.isSliding = result.isSliding;
+      this.accelX = result.accelX;
 
-      // Responsive lateral steering with subtle speed sensitivity
-      const speedFactor =
-        cfg.MIN_STEER_FACTOR + (1 - cfg.MIN_STEER_FACTOR) * this.getSpeedRatio();
-      const targetMaxSteer = cfg.MAX_STEER_SPEED * speedFactor;
-
-      if (moveY !== 0) {
-        this.vy += moveY * cfg.STEER_ACCEL * safeDt;
-        this.vy = Math.max(-targetMaxSteer, Math.min(targetMaxSteer, this.vy));
-      } else {
-        const decay = Math.exp(-cfg.STEER_DAMPING * safeDt);
-        this.vy *= decay;
-        if (Math.abs(this.vy) < 1) {
-          this.vy = 0;
-        }
-      }
-
-      // Integrate position
-      this.x += this.vx * safeDt;
-      this.y += this.vy * safeDt;
-
-      // Enforce playable arena boundaries cleanly (no bouncing jitter)
-      this._clampToArena();
-
-      // Advance wheel rotation phase based on longitudinal displacement
-      this.wheelPhase = (this.wheelPhase + this.vx * safeDt * 0.14) % (Math.PI * 2);
-
-      // Smooth chassis tilt & front wheel steering angle
-      const targetAngle = (this.vy / cfg.MAX_STEER_SPEED) * cfg.MAX_STEER_ANGLE;
-      const targetWheelAngle = moveY * cfg.MAX_WHEEL_ANGLE;
-      const blend = 1 - Math.exp(-14 * safeDt);
-      this.angle += (targetAngle - this.angle) * blend;
-      this.wheelAngle += (targetWheelAngle - this.wheelAngle) * blend;
+      this._updateSkidMarks(safeDt);
     }
 
-    _clampToArena() {
-      const bounds = this.arena.getBounds();
-      const minX = bounds.roadLeft + this.halfLength + this.cfg.BOUNDARY_PADDING_X;
-      const maxX = bounds.roadRight - this.halfLength - this.cfg.BOUNDARY_PADDING_X;
-      const minY = bounds.roadTop + this.halfWidth + this.cfg.BOUNDARY_PADDING_Y;
-      const maxY = bounds.roadBottom - this.halfWidth - this.cfg.BOUNDARY_PADDING_Y;
+    _updateSkidMarks(dt) {
+      const lifeMax = this.cfg.SKID_LIFETIME;
 
-      this.hitBoundary = { left: false, right: false, top: false, bottom: false };
-
-      if (this.x < minX) {
-        this.x = minX;
-        if (this.vx < 0) this.vx = 0;
-        this.hitBoundary.left = true;
-      } else if (this.x > maxX) {
-        this.x = maxX;
-        if (this.vx > 0) this.vx = 0;
-        this.hitBoundary.right = true;
+      // Age existing marks with delta time and prune expired ones
+      for (let i = this.skidMarks.length - 1; i >= 0; i -= 1) {
+        this.skidMarks[i].life -= dt;
+        if (this.skidMarks[i].life <= 0) {
+          this.skidMarks.splice(i, 1);
+        }
       }
 
-      if (this.y < minY) {
-        this.y = minY;
-        if (this.vy < 0) this.vy = 0;
-        this.hitBoundary.top = true;
-      } else if (this.y > maxY) {
-        this.y = maxY;
-        if (this.vy > 0) this.vy = 0;
-        this.hitBoundary.bottom = true;
+      if (!this.isSliding) {
+        this._skidEmitAccum = 0;
+        return;
+      }
+
+      this._skidEmitAccum += dt;
+      const emitInterval = 0.025;
+      if (this._skidEmitAccum < emitInterval) return;
+      this._skidEmitAccum = 0;
+
+      const cos = Math.cos(this.angle);
+      const sin = Math.sin(this.angle);
+      const rearX = -18;
+      const tireOffsets = [-this.halfWidth + 2, this.halfWidth - 2];
+
+      for (const oy of tireOffsets) {
+        this.skidMarks.push({
+          x: this.x + rearX * cos - oy * sin,
+          y: this.y + rearX * sin + oy * cos,
+          angle: this.angle,
+          life: lifeMax,
+          maxLife: lifeMax,
+        });
+      }
+
+      const maxMarks = this.cfg.SKID_MAX_MARKS;
+      if (this.skidMarks.length > maxMarks) {
+        this.skidMarks.splice(0, this.skidMarks.length - maxMarks);
       }
     }
 
@@ -209,6 +215,11 @@
         animate && !this.hitBoundary.top && !this.hitBoundary.bottom
           ? Math.sin(this.animTime * (14 + speedRatio * 18)) * (0.28 + speedRatio * 0.42)
           : 0;
+
+      // Render world-space fading tire skid marks behind the car
+      if (this.skidMarks.length > 0) {
+        this._drawSkidMarks(ctx);
+      }
 
       ctx.save();
       ctx.translate(this.x, this.y + idleJitter);
@@ -249,6 +260,21 @@
       // Brake light flare & rear tail glow
       this._drawBrakeLights(ctx);
 
+      ctx.restore();
+    }
+
+    _drawSkidMarks(ctx) {
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      for (const mark of this.skidMarks) {
+        const alpha = (mark.life / mark.maxLife) * 0.34;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.translate(mark.x, mark.y);
+        ctx.rotate(mark.angle);
+        ctx.fillRect(-5, -2.5, 10, 5);
+        ctx.restore();
+      }
       ctx.restore();
     }
 

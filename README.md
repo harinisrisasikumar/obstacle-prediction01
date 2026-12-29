@@ -2,7 +2,17 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 03 — Player Vehicle (Current)
+## Phase 04 — Racing Physics (Current)
+
+Extracts a dedicated delta-time arcade physics module (`js/physics.js`):
+
+- **Longitudinal physics**: torque-tapered forward acceleration, crisp active braking (with zero-stop before reverse), gentle reverse, rolling friction, quadratic aerodynamic drag, and cornering scrub when turning hard at speed.
+- **Speed-dependent steering**: smooth turn curve ramping from controlled low-speed steering (`MIN_STEER_FACTOR = 0.38`) up to peak mid-speed grip (`PEAK_STEER_RATIO = 0.52`), tapering slightly at top speed for stability (`HIGH_SPEED_STEER_FACTOR = 0.86`), with subtle trail-braking turn-in (`+0.08`).
+- **Frame-rate consistency**: every force, damping factor (`Math.exp(-k * dt)`), angle blend, skid-mark lifetime, and position step (trapezoidal average velocity) uses clamped delta time.
+- **Rotated arena boundaries**: computes axis-aligned bounding extents from the chassis tilt angle so bumpers never clip into kerbs/barriers while steering hard into walls, smoothly aligning parallel on contact.
+- **Visual feedback**: fading rear-tire skid marks during heavy braking or high-speed cornering, plus `player.getPhysicsTelemetry()`.
+
+## Phase 03 — Player Vehicle
 
 Adds a player-controlled top-down racing vehicle (`js/player.js`) with smooth arcade physics and layered canvas rendering:
 
@@ -41,7 +51,8 @@ Builds on the Phase 01 architecture with a single-screen 2D arcade racing arena 
 │   ├── stateManager.js # Finite state machine with lifecycle hooks & subscriptions
 │   ├── input.js        # Keyboard input manager shell
 │   ├── arena.js        # Single-screen 2D racing arena geometry, caching, and rendering
-│   ├── player.js       # Player-controlled vehicle physics, bounds clamping, and rendering
+│   ├── physics.js      # Delta-time arcade racing physics, steering curve, and rotated bounds
+│   ├── player.js       # Player-controlled vehicle state, skid marks, and canvas rendering
 │   ├── renderer.js     # HiDPI canvas setup, virtual coordinate scaling, arena rendering
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta-time metrics
 │   └── main.js         # Bootstrap wiring modules, overlays, shortcuts, and telemetry
