@@ -2,7 +2,15 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 12 — Level 2 Environment (Current)
+## Phase 13 — Advanced Hazard Patterns (Current)
+
+Introduces a procedural competing hazard pattern generator (`js/patterns.js`) powering Level 2:
+
+- **Alternating sequences**: cycles across `upper`, `lower`, `pincer`, and `split` lane biases across waves.
+- **Overlapping warnings**: staggered `triggerDelay` and `warningDuration` values force players to prioritize urgent signals.
+- **Fairness guarantee**: enforces `MIN_FAIR_WARNING >= 0.85s` and at least `1` open escape lane in every wave.
+
+## Phase 12 — Level 2 Environment
 
 Redesigns Level 2 (`Night Circuit`) with a distinct arena theme and competing hazard waves:
 

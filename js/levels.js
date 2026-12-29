@@ -21,126 +21,26 @@
         ? require('./tutorial.js')
         : null;
 
+  const patternsModule =
+    root.G0560 && root.G0560.generateCompetingWaves
+      ? root.G0560
+      : typeof require !== 'undefined'
+        ? require('./patterns.js')
+        : null;
+
   const { ObstacleType } = obstaclesModule;
   const { getLevelOneSpecs } = tutorialModule;
+  const { generateCompetingWaves } = patternsModule;
 
   /**
-   * Build Level 2 intermediate obstacle layout with **competing hazard waves**:
-   * multiple simultaneous warning indicators appear across different lanes at once,
-   * requiring players to monitor several signals and pick the open escape lane.
+   * Build Level 2 intermediate obstacle layout using advanced competing waves:
+   * alternating sequences, overlapping warnings, and unpredictable combinations
+   * with guaranteed fair telegraphing and at least one escape lane per wave.
    * @param {import('./arena.js').Arena} arena
    * @returns {Array<object>}
    */
   function getLevelTwoSpecs(arena) {
-    const start = arena.startLineX;
-    const len = arena.playableLength;
-
-    return [
-      // Wave 1 (simultaneous dual warnings — lanes 0 & 2 open escape in 1 & 3)
-      {
-        id: 'lvl2_w1_barrier',
-        type: ObstacleType.BARRIER,
-        laneIndex: 0,
-        x: Math.round(start + len * 0.22),
-        triggerDelay: 0.35,
-        warningDuration: 1.35,
-        activeDuration: 7.0,
-        hiddenDuringWarning: true,
-      },
-      {
-        id: 'lvl2_w1_oil',
-        type: ObstacleType.OIL_SLICK,
-        laneIndex: 2,
-        x: Math.round(start + len * 0.25),
-        triggerDelay: 0.4,
-        warningDuration: 1.25,
-        activeDuration: 7.0,
-        hiddenDuringWarning: true,
-      },
-      // Wave 2 (competing triple warning — lane 0 stays clear!)
-      {
-        id: 'lvl2_w2_spike',
-        type: ObstacleType.SPIKE_STRIP,
-        laneIndex: 1,
-        x: Math.round(start + len * 0.42),
-        triggerDelay: 0.9,
-        warningDuration: 1.2,
-        activeDuration: 7.0,
-        hiddenDuringWarning: true,
-      },
-      {
-        id: 'lvl2_w2_sinkhole',
-        type: ObstacleType.SINKHOLE,
-        laneIndex: 2,
-        x: Math.round(start + len * 0.46),
-        triggerDelay: 0.95,
-        warningDuration: 1.15,
-        activeDuration: 7.5,
-        hiddenDuringWarning: true,
-      },
-      {
-        id: 'lvl2_w2_barrier',
-        type: ObstacleType.BARRIER,
-        laneIndex: 3,
-        x: Math.round(start + len * 0.49),
-        triggerDelay: 1.0,
-        warningDuration: 1.2,
-        activeDuration: 7.5,
-        hiddenDuringWarning: true,
-      },
-      // Wave 3 (fast dual pincer — lanes 1 & 2 open)
-      {
-        id: 'lvl2_w3_oil',
-        type: ObstacleType.OIL_SLICK,
-        laneIndex: 0,
-        x: Math.round(start + len * 0.64),
-        triggerDelay: 1.5,
-        warningDuration: 1.05,
-        activeDuration: 7.5,
-        hiddenDuringWarning: true,
-      },
-      {
-        id: 'lvl2_w3_spike',
-        type: ObstacleType.SPIKE_STRIP,
-        laneIndex: 3,
-        x: Math.round(start + len * 0.67),
-        triggerDelay: 1.55,
-        warningDuration: 1.05,
-        activeDuration: 7.5,
-        hiddenDuringWarning: true,
-      },
-      // Wave 4 (final gauntlet before finish — lane 3 open)
-      {
-        id: 'lvl2_w4_barrier',
-        type: ObstacleType.BARRIER,
-        laneIndex: 0,
-        x: Math.round(start + len * 0.81),
-        triggerDelay: 2.0,
-        warningDuration: 0.95,
-        activeDuration: 7.5,
-        hiddenDuringWarning: true,
-      },
-      {
-        id: 'lvl2_w4_sinkhole',
-        type: ObstacleType.SINKHOLE,
-        laneIndex: 1,
-        x: Math.round(start + len * 0.86),
-        triggerDelay: 2.05,
-        warningDuration: 0.95,
-        activeDuration: 7.5,
-        hiddenDuringWarning: true,
-      },
-      {
-        id: 'lvl2_w4_oil',
-        type: ObstacleType.OIL_SLICK,
-        laneIndex: 2,
-        x: Math.round(start + len * 0.91),
-        triggerDelay: 2.1,
-        warningDuration: 0.9,
-        activeDuration: 7.5,
-        hiddenDuringWarning: true,
-      },
-    ];
+    return generateCompetingWaves(arena, { waveCount: 4, prefix: 'lvl2' });
   }
 
   const LEVELS = Object.freeze([
