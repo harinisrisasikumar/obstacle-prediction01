@@ -24,6 +24,7 @@
     getLevelOneSpecs,
     LevelManager,
     evaluateCompletion,
+    AudioManager,
   } = root.G0560;
 
   function initApp() {
@@ -87,6 +88,40 @@
     });
     const tutorial = new TutorialLevel();
     const levelManager = new LevelManager();
+    const audio = new AudioManager({ volume: 0.6 });
+
+    // Unlock Web Audio strictly after user interaction
+    const unlockAudio = () => {
+      audio.unlock();
+      if (stateManager.getState() === GameState.PLAYING) {
+        audio.startMusic();
+      }
+    };
+    window.addEventListener('pointerdown', unlockAudio, { once: true });
+    window.addEventListener('keydown', unlockAudio, { once: true });
+
+    obstacleManager.subscribe((event) => {
+      if (event && event.event === 'stateChange' && event.to === 'active') {
+        audio.playObstacleActivate();
+      }
+    });
+
+    const btnMute = document.getElementById('btn-mute');
+    const volumeSlider = document.getElementById('volume-slider');
+    if (btnMute) {
+      btnMute.addEventListener('click', () => {
+        audio.unlock();
+        const muted = audio.toggleMute();
+        btnMute.textContent = muted ? 'Muted' : 'SFX On';
+        btnMute.setAttribute('aria-pressed', String(muted));
+      });
+    }
+    if (volumeSlider) {
+      volumeSlider.addEventListener('input', () => {
+        audio.unlock();
+        audio.setVolume(Number(volumeSlider.value) / 100);
+      });
+    }
 
     function loadCurrentLevel() {
       const level = levelManager.getCurrent();
@@ -242,6 +277,8 @@
       })
       .register(GameState.PLAYING, {
         onEnter({ from, payload }) {
+          audio.unlock();
+          audio.startMusic();
           if (from !== GameState.PAUSED || (payload && payload.restart)) {
             playingTimeSnapshot = 0;
             player.reset();
@@ -264,9 +301,23 @@
           hudSystem.update(dt);
           const axis = input.getAxis();
           player.update(dt, axis);
+          audio.updateEngine(player.getSpeedRatio(), axis.x > 0, true);
+          if (player.isBraking && player.getSpeed() > 60) {
+            audio.playBrake();
+          }
+          const activeWarnings = warningSystem.getIndicators();
+          if (activeWarnings.length > 0) {
+            const topUrgency = activeWarnings.some((w) => w.urgency === 'high')
+              ? 'high'
+              : activeWarnings.some((w) => w.urgency === 'medium')
+                ? 'medium'
+                : 'low';
+            audio.playWarning(topUrgency);
+          }
           const allObstacles = obstacleManager.getAll();
           const hit = collisionSystem.check(player, obstacleManager.getCollidable());
           if (hit) {
+            audio.playCollision();
             hudSystem.recordHit(hit.obstacleId);
             updateLivesHUD();
             if (hit.defeated) {
@@ -290,6 +341,8 @@
               minDodged: levelManager.getCurrent().minDodgedToComplete,
             })
           ) {
+            audio.stopMusic();
+            audio.playWin();
             populateWinOverlay();
             updateScoreTimerHUD();
             stateManager.changeState(GameState.WIN);
@@ -330,6 +383,9 @@
         },
       })
       .register(GameState.PAUSED, {
+        onEnter() {
+          audio.stopMusic();
+        },
         render(ctx) {
           renderer.drawArena(ctx, playingTimeSnapshot, {
             mode: GameState.PAUSED,
@@ -505,6 +561,7 @@
       hudSystem,
       tutorial,
       levelManager,
+      audio,
       input,
       loop,
       getState: () => stateManager.getState(),

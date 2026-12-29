@@ -89,6 +89,18 @@ body {
   gap: 8px;
 }
 
+.audio-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.volume-slider {
+  width: 72px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 .phase-pill {
   font-size: 0.78rem;
   color: var(--text-secondary);

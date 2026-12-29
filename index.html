@@ -14,7 +14,11 @@
         <span class="brand-title">Obstacle Prediction</span>
       </div>
       <div class="header-meta">
-        <span id="phase-pill" class="phase-pill">Phase 11 · Level 1</span>
+        <div class="audio-controls" aria-label="Audio controls">
+          <button id="btn-mute" type="button" class="btn btn-ghost btn-sm" aria-pressed="false">SFX On</button>
+          <input id="volume-slider" type="range" min="0" max="100" value="60" aria-label="Master volume" class="volume-slider">
+        </div>
+        <span id="phase-pill" class="phase-pill">Phase 15 · Game Audio</span>
         <span id="status-badge" class="status-badge" data-state="menu">MENU</span>
       </div>
     </header>
@@ -150,7 +154,7 @@
         <span>dt: <strong id="tel-dt">0.0 ms</strong></span>
         <span>Viewport: <strong id="tel-size">1280×720</strong></span>
       </div>
-      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 11</div>
+      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 15</div>
     </footer>
   </div>
 
@@ -168,6 +172,7 @@
   <script src="js/tutorial.js" defer></script>
   <script src="js/patterns.js" defer></script>
   <script src="js/levels.js" defer></script>
+  <script src="js/audio.js" defer></script>
   <script src="js/player.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/gameLoop.js" defer></script>

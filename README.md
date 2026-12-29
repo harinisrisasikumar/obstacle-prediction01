@@ -2,7 +2,15 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 14 — Difficulty Balancing (Current)
+## Phase 15 — Game Audio (Current)
+
+Adds a lightweight, dependency-free Web Audio API sound system (`js/audio.js`):
+
+- **User-gesture unlock**: initializes and resumes `AudioContext` only after pointer or keyboard interaction.
+- **SFX**: dynamic engine hum mapped to speed, rate-limited braking cue, urgency-scaled warning beeps, obstacle activation cue, collision crunch, and victory fanfare arpeggio.
+- **Background music & controls**: looping synth pulse with header **Mute** toggle (`#btn-mute`) and **Volume** slider (`#volume-slider`).
+
+## Phase 14 — Difficulty Balancing
 
 Applies explicit per-level balance profiles so Level 1 stays beginner-friendly and Level 2 is moderately challenging yet fair:
 
@@ -148,6 +156,7 @@ Builds on the Phase 01 architecture with a single-screen 2D arcade racing arena 
 │   ├── hud.js          # Score, countdown timer, dodge streaks & floating popups
 │   ├── tutorial.js     # Level 1 tutorial hazard preset & progressive instruction steps
 │   ├── levels.js       # Level manager, Level 2 preset & completion evaluator
+│   ├── audio.js        # Web Audio SFX, background music, mute & volume controls
 │   ├── player.js       # Player-controlled vehicle state, skid marks, and canvas rendering
 │   ├── renderer.js     # HiDPI canvas setup, virtual coordinate scaling, arena rendering
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta-time metrics
