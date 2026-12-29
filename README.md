@@ -2,7 +2,21 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 05 — Hidden Obstacle System (Current)
+## Phase 06 — Warning Indicators (Current)
+
+Implements the core **Obstacle Prediction** warning system split into descriptor/transition logic (`js/warnings.js`) and Canvas presentation (`js/warningRenderer.js`):
+
+- **1:1 obstacle linking**: every warning descriptor is generated directly from its corresponding hidden obstacle in `ObstacleState.WARNING`, sharing its `obstacleId`, lane, approximate footprint, countdown progress, and signal code (`OIL`, `SPK`, `BLK`, `PIT`).
+- **Escalating urgency**: transitions cleanly from `low` (amber, `2.5 Hz`) → `medium` (orange) → `high` (crimson, up to `9.5 Hz`) as `warningProgress` advances from `0` to `1`.
+- **Four visual indicator layers**:
+  - **Ground indicators**: pulsing danger ellipse, contracting dashed perimeter, expanding sonar ripple, and footprint corner ticks.
+  - **Directional arrows**: animated approaching lane chevrons pointing into the hazard zone plus kerb pointer arrows at the obstacle's column.
+  - **Hazard signals**: caution diamond badge with radial countdown progress arc, `!` glyph, and signal code tag.
+  - **Flashing warning lights**: twin alternating kerb beacon bulbs aligned with each obstacle plus lane-entry warning beacons on threatened lanes.
+- **Seamless `WARNING → ACTIVE` transition**: emits an expanding white/crimson reveal flash ring (`0.45s`) right as the hidden obstacle finishes its warning period and pops into view.
+- **Live alert HUD chip**: compact `#hud-warnings` indicator turning amber on active warnings and crimson when urgency reaches `high`.
+
+## Phase 05 — Hidden Obstacle System
 
 Introduces a decoupled, reusable hidden hazard management system split into pure data/state (`js/obstacles.js`) and presentation (`js/obstacleRenderer.js`):
 
@@ -64,6 +78,8 @@ Builds on the Phase 01 architecture with a single-screen 2D arcade racing arena 
 │   ├── physics.js      # Delta-time arcade racing physics, steering curve, and rotated bounds
 │   ├── obstacles.js    # Data-only hidden hazard manager & activation state machine
 │   ├── obstacleRenderer.js # Separate Canvas renderer respecting obstacle visibility
+│   ├── warnings.js     # Warning descriptors, urgency escalation, and reveal flashes
+│   ├── warningRenderer.js # Flashing lights, arrows, ground zones, and hazard signals
 │   ├── player.js       # Player-controlled vehicle state, skid marks, and canvas rendering
 │   ├── renderer.js     # HiDPI canvas setup, virtual coordinate scaling, arena rendering
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta-time metrics

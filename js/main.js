@@ -16,6 +16,8 @@
     PlayerVehicle,
     ObstacleManager,
     ObstacleRenderer,
+    WarningSystem,
+    WarningRenderer,
   } = root.G0560;
 
   function initApp() {
@@ -23,6 +25,8 @@
     const canvas = document.getElementById('game-canvas');
     const statusBadge = document.getElementById('status-badge');
     const hudSpeed = document.getElementById('hud-speed');
+    const hudWarnings = document.getElementById('hud-warnings');
+    const hudWarningsChip = document.getElementById('hud-warnings-chip');
     const telFps = document.getElementById('tel-fps');
     const telDt = document.getElementById('tel-dt');
     const telSize = document.getElementById('tel-size');
@@ -42,6 +46,8 @@
     const player = new PlayerVehicle(renderer.arena);
     const obstacleManager = new ObstacleManager({ arena: renderer.arena });
     const obstacleRenderer = new ObstacleRenderer();
+    const warningSystem = new WarningSystem(obstacleManager, { arena: renderer.arena });
+    const warningRenderer = new WarningRenderer();
     obstacleManager.loadDefaultArenaLayout();
 
     let playingTimeSnapshot = 0;
@@ -51,6 +57,19 @@
       if (!hudSpeed) return;
       const kmh = Math.round(Math.abs(player.getSpeed()) * 0.45);
       hudSpeed.textContent = player.getSpeed() < -1 ? `-${kmh} km/h` : `${kmh} km/h`;
+    }
+
+    function updateWarningsHUD() {
+      if (!hudWarnings || !hudWarningsChip) return;
+      const indicators = warningSystem.getIndicators();
+      hudWarnings.textContent = String(indicators.length);
+      if (indicators.length === 0) {
+        hudWarningsChip.setAttribute('data-alert', 'false');
+      } else if (indicators.some((ind) => ind.urgency === 'high')) {
+        hudWarningsChip.setAttribute('data-alert', 'high');
+      } else {
+        hudWarningsChip.setAttribute('data-alert', 'true');
+      }
     }
 
     function syncUI(activeState) {
@@ -69,7 +88,9 @@
         onEnter() {
           player.reset();
           obstacleManager.reset();
+          warningSystem.reset();
           updateSpeedHUD();
+          updateWarningsHUD();
         },
         update(dt) {
           player.animTime += dt;
@@ -92,20 +113,25 @@
             playingTimeSnapshot = 0;
             player.reset();
             obstacleManager.reset();
+            warningSystem.reset();
             updateSpeedHUD();
+            updateWarningsHUD();
           }
         },
         update(dt) {
           playingTimeSnapshot += dt;
           obstacleManager.update(dt);
+          warningSystem.update(dt);
           player.update(dt, input.getAxis());
           updateSpeedHUD();
+          updateWarningsHUD();
         },
         render(ctx) {
           renderer.drawArena(ctx, playingTimeSnapshot, {
             mode: GameState.PLAYING,
             animate: true,
           });
+          warningRenderer.render(ctx, warningSystem, renderer.arena, { animate: true });
           obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
             elapsedTime: playingTimeSnapshot,
             animate: true,
@@ -119,6 +145,7 @@
             mode: GameState.PAUSED,
             animate: false,
           });
+          warningRenderer.render(ctx, warningSystem, renderer.arena, { animate: false });
           obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
             elapsedTime: playingTimeSnapshot,
             animate: false,
@@ -132,6 +159,7 @@
             mode: GameState.WIN,
             animate: true,
           });
+          warningRenderer.render(ctx, warningSystem, renderer.arena, { animate: false });
           obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
             elapsedTime: playingTimeSnapshot,
             animate: false,
@@ -145,6 +173,7 @@
             mode: GameState.LOSE,
             animate: true,
           });
+          warningRenderer.render(ctx, warningSystem, renderer.arena, { animate: false });
           obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
             elapsedTime: playingTimeSnapshot,
             animate: false,
@@ -266,6 +295,8 @@
       player,
       obstacleManager,
       obstacleRenderer,
+      warningSystem,
+      warningRenderer,
       input,
       loop,
       getState: () => stateManager.getState(),
