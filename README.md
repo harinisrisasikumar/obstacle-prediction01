@@ -2,7 +2,15 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 18 — Pause & Restart (Current)
+## Phase 19 — Win & Lose States (Current)
+
+Completes victory and game-over states across both levels:
+
+- **Win screen**: displays final score, completion time, hazards dodged, **Continue to Level 2**, **Restart Level**, and **Main Menu**.
+- **Game Over screen**: shows loss reason (`Game Over` vs `Time's Up!`), final score, time survived, hazards dodged, **Retry Level**, and **Main Menu**.
+- **Clean transitions**: stops all background audio, freezes simulation/timers in end states, and never creates duplicate loops.
+
+## Phase 18 — Pause & Restart
 
 Ensures reliable pause, resume, restart, and return-to-menu controls across both Level 1 and Level 2:
 

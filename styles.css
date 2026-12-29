@@ -457,6 +457,14 @@ body {
   color: var(--accent-win);
 }
 
+.lose-stats .win-stat {
+  border-color: rgba(251, 113, 133, 0.28);
+}
+
+.lose-stats .win-stat-value {
+  color: var(--accent-lose);
+}
+
 .menu-card,
 .menu-panel {
   width: min(100%, 540px);

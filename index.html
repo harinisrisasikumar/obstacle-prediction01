@@ -192,11 +192,25 @@
         <!-- Lose State Overlay -->
         <section id="overlay-lose" class="state-overlay" data-overlay="lose" aria-label="Lose">
           <div class="overlay-card accent-lose">
-            <p class="eyebrow">STATE · LOSE</p>
-            <h2 class="overlay-title">Defeat State</h2>
-            <p class="overlay-subtitle">Lose state transition verified. Collision and retry details will appear in a later phase.</p>
+            <p id="lose-eyebrow" class="eyebrow">LEVEL 1 · FAILED</p>
+            <h2 id="lose-title" class="overlay-title">Game Over</h2>
+            <p id="lose-summary" class="overlay-subtitle">Out of lives! Watch the flashing warnings and try again.</p>
+            <div class="win-stats lose-stats" aria-label="Game over summary">
+              <div class="win-stat">
+                <span class="win-stat-label">Final Score</span>
+                <strong id="lose-score" class="win-stat-value">0</strong>
+              </div>
+              <div class="win-stat">
+                <span class="win-stat-label">Time Survived</span>
+                <strong id="lose-time" class="win-stat-value">0.0s</strong>
+              </div>
+              <div class="win-stat">
+                <span class="win-stat-label">Hazards Dodged</span>
+                <strong id="lose-dodged" class="win-stat-value">0/6</strong>
+              </div>
+            </div>
             <div class="overlay-actions">
-              <button id="btn-lose-retry" type="button" class="btn btn-primary">Retry</button>
+              <button id="btn-lose-retry" type="button" class="btn btn-primary">Retry Level</button>
               <button id="btn-lose-menu" type="button" class="btn btn-ghost">Main Menu</button>
             </div>
             <p class="overlay-hint">Shortcut: <kbd>R</kbd> or <kbd>Enter</kbd> to retry</p>
@@ -211,7 +225,7 @@
         <span>dt: <strong id="tel-dt">0.0 ms</strong></span>
         <span>Viewport: <strong id="tel-size">1280×720</strong></span>
       </div>
-      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 18</div>
+      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 19</div>
     </footer>
   </div>
 

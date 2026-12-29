@@ -56,6 +56,12 @@
     const winTime = document.getElementById('win-time');
     const winDodged = document.getElementById('win-dodged');
     const btnWinNext = document.getElementById('btn-win-next');
+    const loseEyebrow = document.getElementById('lose-eyebrow');
+    const loseTitle = document.getElementById('lose-title');
+    const loseSummary = document.getElementById('lose-summary');
+    const loseScore = document.getElementById('lose-score');
+    const loseTime = document.getElementById('lose-time');
+    const loseDodged = document.getElementById('lose-dodged');
     const telFps = document.getElementById('tel-fps');
     const telDt = document.getElementById('tel-dt');
     const telSize = document.getElementById('tel-size');
@@ -215,6 +221,26 @@
       }
     }
 
+    function populateLoseOverlay(reason) {
+      const level = levelManager.getCurrent();
+      const total = obstacleManager.getCounts().total;
+      if (loseEyebrow) {
+        loseEyebrow.textContent = `LEVEL ${level.id} · FAILED`;
+      }
+      if (loseTitle) {
+        loseTitle.textContent = reason === 'time' ? "Time's Up!" : 'Game Over';
+      }
+      if (loseSummary) {
+        loseSummary.textContent =
+          reason === 'time'
+            ? 'You ran out of time before reaching the finish line.'
+            : 'Out of lives! Watch the flashing warnings and try again.';
+      }
+      if (loseScore) loseScore.textContent = String(hudSystem.score);
+      if (loseTime) loseTime.textContent = `${playingTimeSnapshot.toFixed(1)}s`;
+      if (loseDodged) loseDodged.textContent = `${hudSystem.dodgedCount}/${total}`;
+    }
+
     function updateTutorialHUD() {
       if (!hudTutorialBadge || !hudTutorialText) return;
       const step = tutorial.getCurrentStep();
@@ -366,6 +392,7 @@
             hudSystem.recordHit(hit.obstacleId);
             updateLivesHUD();
             if (hit.defeated) {
+              populateLoseOverlay('lives');
               updateScoreTimerHUD();
               stateManager.changeState(GameState.LOSE);
               return;
@@ -404,6 +431,7 @@
             return;
           }
           if (hudSystem.isTimeUp()) {
+            populateLoseOverlay('time');
             updateScoreTimerHUD();
             stateManager.changeState(GameState.LOSE);
             return;
@@ -520,7 +548,10 @@
       populateWinOverlay();
       stateManager.changeState(GameState.WIN);
     });
-    bindClick('btn-trigger-lose', () => stateManager.changeState(GameState.LOSE));
+    bindClick('btn-trigger-lose', () => {
+      populateLoseOverlay('lives');
+      stateManager.changeState(GameState.LOSE);
+    });
     bindClick('btn-resume', () => stateManager.changeState(GameState.PLAYING, { resume: true }));
     bindClick('btn-pause-restart', () =>
       stateManager.changeState(GameState.PLAYING, { restart: true })
