@@ -290,11 +290,13 @@
     stateManager
       .register(GameState.MENU, {
         onEnter() {
+          audio.stopMusic();
           player.reset();
           loadCurrentLevel();
           warningSystem.reset();
           collisionSystem.reset();
           tutorial.reset();
+          effects.reset();
           updateSpeedHUD();
           updateWarningsHUD();
           updateLivesHUD();
@@ -446,15 +448,22 @@
             mode: GameState.PAUSED,
             animate: false,
           });
+          effects.renderStreaks(ctx);
           warningRenderer.render(ctx, warningSystem, renderer.arena, { animate: false });
           obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
             elapsedTime: playingTimeSnapshot,
             animate: false,
           });
-          player.render(ctx, { animate: false });
+          player.render(ctx, { animate: false, invulnerable: collisionSystem.isInvulnerable() });
+          collisionSystem.renderEffects(ctx, renderer.arena);
+          effects.renderOverlay(ctx, renderer.arena);
+          hudSystem.renderPopups(ctx);
         },
       })
       .register(GameState.WIN, {
+        onEnter() {
+          audio.stopMusic();
+        },
         render(ctx) {
           renderer.drawArena(ctx, stateManager.getStateTime(GameState.WIN), {
             mode: GameState.WIN,
@@ -469,6 +478,9 @@
         },
       })
       .register(GameState.LOSE, {
+        onEnter() {
+          audio.stopMusic();
+        },
         render(ctx) {
           renderer.drawArena(ctx, stateManager.getStateTime(GameState.LOSE), {
             mode: GameState.LOSE,

@@ -2,7 +2,14 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 17 — Main Menu & Instructions (Current)
+## Phase 18 — Pause & Restart (Current)
+
+Ensures reliable pause, resume, restart, and return-to-menu controls across both Level 1 and Level 2:
+
+- **Complete freeze on pause**: suspends gameplay timers, obstacle activation, warning countdowns, vehicle movement, animations, music, and engine hum cleanly.
+- **Full state reset on restart/menu**: restores score, round timer, lives, invulnerability, skid marks, visual effects, dodge streaks, obstacles, tutorial step, and level-specific balance/theme.
+
+## Phase 17 — Main Menu & Instructions
 
 Upgrades the main menu overlay with arcade racing polish:
 
