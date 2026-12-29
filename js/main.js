@@ -25,6 +25,7 @@
     LevelManager,
     evaluateCompletion,
     AudioManager,
+    VisualEffects,
   } = root.G0560;
 
   function initApp() {
@@ -89,6 +90,7 @@
     const tutorial = new TutorialLevel();
     const levelManager = new LevelManager();
     const audio = new AudioManager({ volume: 0.6 });
+    const effects = new VisualEffects();
 
     // Unlock Web Audio strictly after user interaction
     const unlockAudio = () => {
@@ -280,6 +282,8 @@
           audio.unlock();
           audio.startMusic();
           if (from !== GameState.PAUSED || (payload && payload.restart)) {
+            effects.reset();
+            effects.triggerTransition(0.55);
             playingTimeSnapshot = 0;
             player.reset();
             loadCurrentLevel();
@@ -326,7 +330,17 @@
               return;
             }
           }
-          hudSystem.checkAvoidance(player, allObstacles);
+          const dodgeEvents = hudSystem.checkAvoidance(player, allObstacles);
+          if (dodgeEvents.length > 0) {
+            effects.triggerDodgeBurst(player.x, player.y);
+          }
+          const dangerTarget =
+            collisionSystem.lives <= 1
+              ? 0.9
+              : activeWarnings.some((w) => w.urgency === 'high')
+                ? 0.5
+                : 0;
+          effects.update(dt, { player, arena: renderer.arena, dangerTarget });
           tutorial.update(dt, {
             playerMoved: axis.x !== 0 || axis.y !== 0,
             warningCount: warningSystem.getIndicators().length,
@@ -368,6 +382,7 @@
             mode: GameState.PLAYING,
             animate: true,
           });
+          effects.renderStreaks(ctx);
           warningRenderer.render(ctx, warningSystem, renderer.arena, { animate: true });
           obstacleRenderer.render(ctx, obstacleManager.getVisible(), {
             elapsedTime: playingTimeSnapshot,
@@ -378,6 +393,7 @@
             invulnerable: collisionSystem.isInvulnerable(),
           });
           collisionSystem.renderEffects(ctx, renderer.arena);
+          effects.renderOverlay(ctx, renderer.arena);
           hudSystem.renderPopups(ctx);
           ctx.restore();
         },
@@ -562,6 +578,7 @@
       tutorial,
       levelManager,
       audio,
+      effects,
       input,
       loop,
       getState: () => stateManager.getState(),

@@ -2,7 +2,15 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 15 — Game Audio (Current)
+## Phase 16 — Visual Effects (Current)
+
+Adds lightweight, capped visual effects and smooth screen transitions (`js/effects.js`):
+
+- **Speed & motion**: road wind streaks at high speed and exhaust dust puffs while accelerating.
+- **Prediction feedback**: emerald dodge burst particles on successful hazard avoidance.
+- **Danger & transitions**: pulsing crimson border vignette during low-life or high-urgency warnings, plus smooth fade-in transitions on level start/restart.
+
+## Phase 15 — Game Audio
 
 Adds a lightweight, dependency-free Web Audio API sound system (`js/audio.js`):
 
@@ -157,6 +165,7 @@ Builds on the Phase 01 architecture with a single-screen 2D arcade racing arena 
 │   ├── tutorial.js     # Level 1 tutorial hazard preset & progressive instruction steps
 │   ├── levels.js       # Level manager, Level 2 preset & completion evaluator
 │   ├── audio.js        # Web Audio SFX, background music, mute & volume controls
+│   ├── effects.js      # Capped speed streaks, dodge bursts, danger vignette & transitions
 │   ├── player.js       # Player-controlled vehicle state, skid marks, and canvas rendering
 │   ├── renderer.js     # HiDPI canvas setup, virtual coordinate scaling, arena rendering
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta-time metrics
