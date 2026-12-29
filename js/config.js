@@ -69,6 +69,12 @@
       INVULNERABILITY_DURATION: 1.5,
       HITBOX_INSET: 6,
     }),
+    GAME: Object.freeze({
+      ROUND_DURATION: 60,
+      DODGE_POINTS: 100,
+      STREAK_BONUS: 25,
+      TIME_WARNING_THRESHOLD: 10,
+    }),
     COLORS: Object.freeze({
       backgroundTop: '#0b1628',
       backgroundBottom: '#060c18',

@@ -19,12 +19,17 @@
     WarningSystem,
     WarningRenderer,
     CollisionSystem,
+    HudSystem,
   } = root.G0560;
 
   function initApp() {
     const container = document.getElementById('game-container');
     const canvas = document.getElementById('game-canvas');
     const statusBadge = document.getElementById('status-badge');
+    const hudScore = document.getElementById('hud-score');
+    const hudScoreChip = document.getElementById('hud-score-chip');
+    const hudTimer = document.getElementById('hud-timer');
+    const hudTimerChip = document.getElementById('hud-timer-chip');
     const hudSpeed = document.getElementById('hud-speed');
     const hudWarnings = document.getElementById('hud-warnings');
     const hudWarningsChip = document.getElementById('hud-warnings-chip');
@@ -32,6 +37,8 @@
     const hudActiveChip = document.getElementById('hud-active-chip');
     const hudLives = document.getElementById('hud-lives');
     const hudLivesChip = document.getElementById('hud-lives-chip');
+    const hudProgressFill = document.getElementById('hud-progress-fill');
+    const hudProgressText = document.getElementById('hud-progress-text');
     const telFps = document.getElementById('tel-fps');
     const telDt = document.getElementById('tel-dt');
     const telSize = document.getElementById('tel-size');
@@ -58,7 +65,13 @@
       invulnerabilityDuration: CONFIG.COLLISION.INVULNERABILITY_DURATION,
       hitboxInset: CONFIG.COLLISION.HITBOX_INSET,
     });
+    const hudSystem = new HudSystem({
+      roundDuration: CONFIG.GAME.ROUND_DURATION,
+      dodgePoints: CONFIG.GAME.DODGE_POINTS,
+      streakBonus: CONFIG.GAME.STREAK_BONUS,
+    });
     obstacleManager.loadDefaultArenaLayout();
+    hudSystem.reset(obstacleManager.getCounts().total);
 
     let playingTimeSnapshot = 0;
     let lastTelemetryUpdate = 0;
@@ -67,6 +80,26 @@
       if (!hudSpeed) return;
       const kmh = Math.round(Math.abs(player.getSpeed()) * 0.45);
       hudSpeed.textContent = player.getSpeed() < -1 ? `-${kmh} km/h` : `${kmh} km/h`;
+    }
+
+    function updateScoreTimerHUD() {
+      if (hudScore && hudScoreChip) {
+        hudScore.textContent = String(hudSystem.score);
+        hudScoreChip.setAttribute('data-pulse', hudSystem.scorePulse > 0.2 ? 'true' : 'false');
+      }
+      if (hudTimer && hudTimerChip) {
+        hudTimer.textContent = hudSystem.getFormattedTime();
+        hudTimerChip.setAttribute(
+          'data-low',
+          hudSystem.remainingTime <= CONFIG.GAME.TIME_WARNING_THRESHOLD ? 'true' : 'false'
+        );
+      }
+      if (hudProgressFill && hudProgressText) {
+        const total = obstacleManager.getCounts().total;
+        const pct = Math.round(hudSystem.getPredictionProgress() * 100);
+        hudProgressFill.style.width = `${pct}%`;
+        hudProgressText.textContent = `${hudSystem.dodgedCount}/${total}`;
+      }
     }
 
     function updateLivesHUD() {
@@ -112,9 +145,11 @@
           obstacleManager.reset();
           warningSystem.reset();
           collisionSystem.reset();
+          hudSystem.reset(obstacleManager.getCounts().total);
           updateSpeedHUD();
           updateWarningsHUD();
           updateLivesHUD();
+          updateScoreTimerHUD();
         },
         update(dt) {
           player.animTime += dt;
@@ -139,9 +174,11 @@
             obstacleManager.reset();
             warningSystem.reset();
             collisionSystem.reset();
+            hudSystem.reset(obstacleManager.getCounts().total);
             updateSpeedHUD();
             updateWarningsHUD();
             updateLivesHUD();
+            updateScoreTimerHUD();
           }
         },
         update(dt) {
@@ -149,17 +186,28 @@
           obstacleManager.update(dt);
           warningSystem.update(dt);
           collisionSystem.update(dt);
+          hudSystem.update(dt);
           player.update(dt, input.getAxis());
+          const allObstacles = obstacleManager.getAll();
           const hit = collisionSystem.check(player, obstacleManager.getCollidable());
           if (hit) {
+            hudSystem.recordHit(hit.obstacleId);
             updateLivesHUD();
             if (hit.defeated) {
+              updateScoreTimerHUD();
               stateManager.changeState(GameState.LOSE);
               return;
             }
           }
+          hudSystem.checkAvoidance(player, allObstacles);
+          if (hudSystem.isTimeUp()) {
+            updateScoreTimerHUD();
+            stateManager.changeState(GameState.LOSE);
+            return;
+          }
           updateSpeedHUD();
           updateWarningsHUD();
+          updateScoreTimerHUD();
         },
         render(ctx) {
           const shake = collisionSystem.getShakeOffset();
@@ -181,6 +229,7 @@
             invulnerable: collisionSystem.isInvulnerable(),
           });
           collisionSystem.renderEffects(ctx, renderer.arena);
+          hudSystem.renderPopups(ctx);
           ctx.restore();
         },
       })
@@ -343,6 +392,7 @@
       warningSystem,
       warningRenderer,
       collisionSystem,
+      hudSystem,
       input,
       loop,
       getState: () => stateManager.getState(),

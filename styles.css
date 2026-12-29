@@ -338,6 +338,44 @@ body {
   color: var(--accent-lose);
 }
 
+.hud-chip-score .hud-value {
+  color: #f8fafc;
+}
+
+.hud-chip-score[data-pulse="true"] {
+  border-color: rgba(52, 211, 153, 0.72);
+  background: rgba(6, 78, 59, 0.62);
+}
+
+.hud-chip-score[data-pulse="true"] .hud-value {
+  color: var(--accent-win);
+}
+
+.hud-chip-timer[data-low="true"] {
+  border-color: rgba(251, 113, 133, 0.72);
+  background: rgba(136, 19, 55, 0.56);
+}
+
+.hud-chip-timer[data-low="true"] .hud-value {
+  color: var(--accent-lose);
+}
+
+.hud-progress-track {
+  width: 58px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+}
+
+.hud-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #34d399);
+  border-radius: 999px;
+  transition: width 160ms ease;
+}
+
 .hud-controls {
   display: flex;
   flex-wrap: wrap;

@@ -14,7 +14,7 @@
         <span class="brand-title">Obstacle Prediction</span>
       </div>
       <div class="header-meta">
-        <span class="phase-pill">Phase 08 · Collision Detection</span>
+        <span class="phase-pill">Phase 09 · Score &amp; Timer HUD</span>
         <span id="status-badge" class="status-badge" data-state="menu">MENU</span>
       </div>
     </header>
@@ -38,16 +38,31 @@
           </div>
         </section>
 
-        <!-- Playing State Minimal HUD Shell -->
+        <!-- Playing State Racing HUD -->
         <div id="hud-playing" class="playing-hud" data-overlay="playing" aria-live="polite">
           <div class="hud-group">
-            <div class="hud-chip">
-              <span class="hud-label">State</span>
-              <span class="hud-value">PLAYING</span>
+            <div id="hud-score-chip" class="hud-chip hud-chip-score" data-pulse="false">
+              <span class="hud-label">Score</span>
+              <span id="hud-score" class="hud-value">0</span>
+            </div>
+            <div id="hud-timer-chip" class="hud-chip hud-chip-timer" data-low="false">
+              <span class="hud-label">Time</span>
+              <span id="hud-timer" class="hud-value">01:00</span>
             </div>
             <div class="hud-chip hud-chip-speed">
               <span class="hud-label">Speed</span>
               <span id="hud-speed" class="hud-value">0 km/h</span>
+            </div>
+            <div id="hud-lives-chip" class="hud-chip hud-chip-lives" data-low="false">
+              <span class="hud-label">Lives</span>
+              <span id="hud-lives" class="hud-value">3 / 3</span>
+            </div>
+            <div class="hud-chip hud-chip-progress" aria-label="Obstacle prediction progress">
+              <span class="hud-label">Predict</span>
+              <div class="hud-progress-track">
+                <div id="hud-progress-fill" class="hud-progress-fill" style="width: 0%;"></div>
+              </div>
+              <span id="hud-progress-text" class="hud-value">0/6</span>
             </div>
             <div id="hud-warnings-chip" class="hud-chip hud-chip-warnings" data-alert="false">
               <span class="hud-label">Alerts</span>
@@ -56,10 +71,6 @@
             <div id="hud-active-chip" class="hud-chip hud-chip-active" data-active="false">
               <span class="hud-label">Active</span>
               <span id="hud-active" class="hud-value">0</span>
-            </div>
-            <div id="hud-lives-chip" class="hud-chip hud-chip-lives" data-low="false">
-              <span class="hud-label">Lives</span>
-              <span id="hud-lives" class="hud-value">3 / 3</span>
             </div>
           </div>
           <div class="hud-controls">
@@ -120,7 +131,7 @@
         <span>dt: <strong id="tel-dt">0.0 ms</strong></span>
         <span>Viewport: <strong id="tel-size">1280×720</strong></span>
       </div>
-      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 08</div>
+      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 09</div>
     </footer>
   </div>
 
@@ -134,6 +145,7 @@
   <script src="js/warnings.js" defer></script>
   <script src="js/warningRenderer.js" defer></script>
   <script src="js/collision.js" defer></script>
+  <script src="js/hud.js" defer></script>
   <script src="js/player.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/gameLoop.js" defer></script>

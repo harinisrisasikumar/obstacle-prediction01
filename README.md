@@ -2,7 +2,15 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 08 — Collision Detection (Current)
+## Phase 09 — Score & Timer HUD (Current)
+
+Adds a compact, high-readability racing HUD and obstacle avoidance scoring system (`js/hud.js`):
+
+- **Live HUD chips**: displays **Score**, **Time** (`MM:SS`, turns crimson under `10s`), **Speed** (`km/h`), **Lives** (`3 / 3`), **Predict** progress bar (`dodged / total`), **Alerts**, and **Active** hazards tucked along the top edge clear of the racing lanes.
+- **Avoidance scoring & streaks**: passing cleanly past an active/warned hazard (or having it clear safely) awards `100` base points plus `+25` per consecutive dodge streak.
+- **Visual feedback**: floating `+100 DODGE!` / `+125 DODGE x2` popups rendered cleanly on the canvas plus a brief emerald pulse on the score chip.
+
+## Phase 08 — Collision Detection
 
 Adds sprite-based collision detection, damage feedback, temporary invulnerability, and life tracking (`js/collision.js`):
 
@@ -99,6 +107,7 @@ Builds on the Phase 01 architecture with a single-screen 2D arcade racing arena 
 │   ├── warnings.js     # Warning descriptors, urgency escalation, and reveal flashes
 │   ├── warningRenderer.js # Flashing lights, arrows, ground zones, and hazard signals
 │   ├── collision.js    # AABB/ellipse collision detection, lives, invulnerability & effects
+│   ├── hud.js          # Score, countdown timer, dodge streaks & floating popups
 │   ├── player.js       # Player-controlled vehicle state, skid marks, and canvas rendering
 │   ├── renderer.js     # HiDPI canvas setup, virtual coordinate scaling, arena rendering
 │   ├── gameLoop.js     # requestAnimationFrame loop with clamped delta-time metrics
