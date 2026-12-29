@@ -2,7 +2,15 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 16 — Visual Effects (Current)
+## Phase 17 — Main Menu & Instructions (Current)
+
+Upgrades the main menu overlay with arcade racing polish:
+
+- **Level selection**: choose directly between **Level 1 (`Tutorial Run`)** and **Level 2 (`Night Circuit`)**.
+- **Instructions panel**: visual Amber → Orange → Crimson warning diamond legend, hidden-hazard explanation, and keyboard controls.
+- **Sound settings & credits**: synced in-menu **Sound: On/Off** toggle and **Credits** panel.
+
+## Phase 16 — Visual Effects
 
 Adds lightweight, capped visual effects and smooth screen transitions (`js/effects.js`):
 

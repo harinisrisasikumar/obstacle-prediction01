@@ -29,16 +29,73 @@
 
         <!-- Menu State Overlay -->
         <section id="overlay-menu" class="state-overlay is-active" data-overlay="menu" aria-label="Main Menu">
-          <div class="overlay-card">
-            <p class="eyebrow">G0560 ARCADE ARENA</p>
+          <div id="menu-home" class="overlay-card menu-card">
+            <p class="eyebrow">G0560 ARCADE RACING</p>
             <h1 class="overlay-title">Obstacle Prediction</h1>
             <p class="overlay-subtitle">
-              Drive with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys to steer, accelerate, and brake across the 4-lane racing arena.
+              Read flashing warnings, dodge hidden hazards, and race to the finish line.
             </p>
+            <div class="level-select" role="group" aria-label="Select level">
+              <button id="btn-select-l1" type="button" class="level-btn is-selected" data-level="1">
+                <span class="level-btn-title">Level 1</span>
+                <span class="level-btn-sub">Tutorial Run</span>
+              </button>
+              <button id="btn-select-l2" type="button" class="level-btn" data-level="2">
+                <span class="level-btn-title">Level 2</span>
+                <span class="level-btn-sub">Night Circuit</span>
+              </button>
+            </div>
             <div class="overlay-actions">
-              <button id="btn-start" type="button" class="btn btn-primary">Start Driving</button>
+              <button id="btn-start" type="button" class="btn btn-primary">Play</button>
+              <button id="btn-open-instructions" type="button" class="btn btn-secondary">Instructions</button>
+              <button id="btn-menu-sound" type="button" class="btn btn-ghost">Sound: On</button>
+              <button id="btn-open-credits" type="button" class="btn btn-ghost">Credits</button>
             </div>
             <p class="overlay-hint">Shortcut: <kbd>Enter</kbd> or <kbd>Space</kbd> to start</p>
+          </div>
+
+          <!-- Instructions Panel -->
+          <div id="menu-instructions" class="overlay-card menu-panel" hidden>
+            <p class="eyebrow">HOW TO PLAY</p>
+            <h2 class="overlay-title">Obstacle Prediction</h2>
+            <div class="legend-row" aria-label="Warning stage examples">
+              <div class="legend-item legend-low">
+                <span class="legend-diamond">!</span>
+                <span>Amber · Caution</span>
+              </div>
+              <div class="legend-item legend-med">
+                <span class="legend-diamond">!</span>
+                <span>Orange · Incoming</span>
+              </div>
+              <div class="legend-item legend-high">
+                <span class="legend-diamond">!</span>
+                <span>Crimson · 0.0s Active!</span>
+              </div>
+            </div>
+            <p class="overlay-subtitle legend-copy">
+              Selected hazards stay <strong>invisible</strong> until their countdown hits <strong>0.0s</strong>.
+              Steer into an open lane early to score dodge bonuses and keep your streak alive.
+            </p>
+            <div class="controls-grid">
+              <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Drive &amp; Steer</div>
+              <div><kbd>P</kbd> / <kbd>Esc</kbd> Pause · <kbd>R</kbd> Restart</div>
+            </div>
+            <div class="overlay-actions">
+              <button id="btn-close-instructions" type="button" class="btn btn-primary">Back to Menu</button>
+            </div>
+          </div>
+
+          <!-- Credits Panel -->
+          <div id="menu-credits" class="overlay-card menu-panel" hidden>
+            <p class="eyebrow">CREDITS</p>
+            <h2 class="overlay-title">G0560</h2>
+            <p class="overlay-subtitle">
+              Built with HTML5 Canvas, CSS, vanilla JavaScript, and Web Audio API synthesis.
+              Designed for Obstacle Prediction Arcade Racing.
+            </p>
+            <div class="overlay-actions">
+              <button id="btn-close-credits" type="button" class="btn btn-primary">Back to Menu</button>
+            </div>
           </div>
         </section>
 
@@ -154,7 +211,7 @@
         <span>dt: <strong id="tel-dt">0.0 ms</strong></span>
         <span>Viewport: <strong id="tel-size">1280×720</strong></span>
       </div>
-      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 16</div>
+      <div class="footer-note">Controls: WASD / Arrow Keys · Phase 17</div>
     </footer>
   </div>
 

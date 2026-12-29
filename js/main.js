@@ -109,13 +109,29 @@
     });
 
     const btnMute = document.getElementById('btn-mute');
+    const btnMenuSound = document.getElementById('btn-menu-sound');
     const volumeSlider = document.getElementById('volume-slider');
+
+    function syncMuteButtons(muted) {
+      if (btnMute) {
+        btnMute.textContent = muted ? 'Muted' : 'SFX On';
+        btnMute.setAttribute('aria-pressed', String(muted));
+      }
+      if (btnMenuSound) {
+        btnMenuSound.textContent = muted ? 'Sound: Off' : 'Sound: On';
+      }
+    }
+
     if (btnMute) {
       btnMute.addEventListener('click', () => {
         audio.unlock();
-        const muted = audio.toggleMute();
-        btnMute.textContent = muted ? 'Muted' : 'SFX On';
-        btnMute.setAttribute('aria-pressed', String(muted));
+        syncMuteButtons(audio.toggleMute());
+      });
+    }
+    if (btnMenuSound) {
+      btnMenuSound.addEventListener('click', () => {
+        audio.unlock();
+        syncMuteButtons(audio.toggleMute());
       });
     }
     if (volumeSlider) {
@@ -124,6 +140,29 @@
         audio.setVolume(Number(volumeSlider.value) / 100);
       });
     }
+
+    // Menu panels & level selection
+    const menuHome = document.getElementById('menu-home');
+    const menuInstructions = document.getElementById('menu-instructions');
+    const menuCredits = document.getElementById('menu-credits');
+    const btnSelectL1 = document.getElementById('btn-select-l1');
+    const btnSelectL2 = document.getElementById('btn-select-l2');
+
+    function showMenuPanel(panel) {
+      if (menuHome) menuHome.hidden = panel !== 'home';
+      if (menuInstructions) menuInstructions.hidden = panel !== 'instructions';
+      if (menuCredits) menuCredits.hidden = panel !== 'credits';
+    }
+
+    function selectMenuLevel(levelNumber) {
+      levelManager.setLevel(levelNumber);
+      if (btnSelectL1) btnSelectL1.classList.toggle('is-selected', levelNumber === 1);
+      if (btnSelectL2) btnSelectL2.classList.toggle('is-selected', levelNumber === 2);
+      loadCurrentLevel();
+    }
+
+    if (btnSelectL1) btnSelectL1.addEventListener('click', () => selectMenuLevel(1));
+    if (btnSelectL2) btnSelectL2.addEventListener('click', () => selectMenuLevel(2));
 
     function loadCurrentLevel() {
       const level = levelManager.getCurrent();
@@ -460,6 +499,10 @@
     }
 
     bindClick('btn-start', () => stateManager.changeState(GameState.PLAYING, { restart: true }));
+    bindClick('btn-open-instructions', () => showMenuPanel('instructions'));
+    bindClick('btn-close-instructions', () => showMenuPanel('home'));
+    bindClick('btn-open-credits', () => showMenuPanel('credits'));
+    bindClick('btn-close-credits', () => showMenuPanel('home'));
     bindClick('btn-pause', () => stateManager.changeState(GameState.PAUSED));
     bindClick('btn-trigger-win', () => {
       populateWinOverlay();
