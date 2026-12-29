@@ -58,7 +58,13 @@
       this._staticLayer = null;
       this._staticLayerFailed = false;
       this._theme = 'classic';
+      this.scrollOffset = 0;
       this._lanes = this._buildLanes();
+    }
+
+    /** Advance continuous scrolling road offset (px). */
+    advanceScroll(distance) {
+      this.scrollOffset = (this.scrollOffset + (distance || 0)) % 1200;
     }
 
     /**
@@ -189,6 +195,39 @@
       }
 
       this._drawDynamicDetails(ctx, elapsedTime, mode, animate);
+      this._drawScrollingRoadMarks(ctx);
+    }
+
+    _drawScrollingRoadMarks(ctx) {
+      const offset = ((this.scrollOffset % 44) + 44) % 44;
+      const kerbOffset = ((this.scrollOffset % (this.kerbSegmentWidth * 2)) + this.kerbSegmentWidth * 2) % (this.kerbSegmentWidth * 2);
+      const isNight = this._theme === 'night';
+
+      ctx.save();
+      // Scrolling dashed lane stripes giving strong continuous forward motion
+      ctx.strokeStyle = isNight ? 'rgba(248, 250, 252, 0.35)' : 'rgba(248, 250, 252, 0.42)';
+      ctx.lineWidth = 3;
+      for (let i = 1; i < this.laneCount; i += 1) {
+        const y = this.roadTop + i * this.laneHeight;
+        for (let x = this.trackX + 44 - offset; x < this.trackRight - 10; x += 44) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(Math.min(x + 18, this.trackRight - 10), y);
+          ctx.stroke();
+        }
+      }
+
+      // Subtle scrolling kerb motion ticks on top & bottom edges
+      ctx.fillStyle = isNight ? 'rgba(251, 191, 36, 0.45)' : 'rgba(255, 255, 255, 0.28)';
+      for (let x = this.trackX - kerbOffset; x < this.trackRight; x += this.kerbSegmentWidth * 2) {
+        const rx = Math.max(this.trackX, x);
+        const rw = Math.min(this.kerbSegmentWidth, this.trackRight - rx);
+        if (rw > 0) {
+          ctx.fillRect(rx, this.roadTop - this.kerbHeight + 2, rw, 3);
+          ctx.fillRect(rx, this.roadBottom + this.kerbHeight - 5, rw, 3);
+        }
+      }
+      ctx.restore();
     }
 
     _getOrCreateStaticLayer() {

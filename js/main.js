@@ -26,6 +26,7 @@
     evaluateCompletion,
     AudioManager,
     VisualEffects,
+    TrafficManager,
   } = root.G0560;
 
   function initApp() {
@@ -97,6 +98,7 @@
     const levelManager = new LevelManager();
     const audio = new AudioManager({ volume: 0.6 });
     const effects = new VisualEffects();
+    const traffic = new TrafficManager(renderer.arena, { count: 4, baseSpeed: 140 });
 
     // Unlock Web Audio strictly after user interaction
     const unlockAudio = () => {
@@ -188,6 +190,10 @@
       }
       hudSystem.roundDuration = level.roundDuration;
       obstacleManager.loadPreset(level.buildSpecs(renderer.arena));
+      traffic.configure({
+        count: level.id === 2 ? 5 : 4,
+        baseSpeed: level.id === 2 ? 175 : 135,
+      });
       hudSystem.reset(obstacleManager.getCounts().total);
       if (phasePill) {
         phasePill.textContent = `Level ${level.id} · ${level.name}`;
@@ -372,7 +378,10 @@
           hudSystem.update(dt);
           const axis = input.getAxis();
           player.update(dt, axis);
-          audio.updateEngine(player.getSpeedRatio(), axis.x > 0, true);
+          const cruiseSpeed = Math.max(220, Math.abs(player.getSpeed()) + 160);
+          renderer.arena.advanceScroll(cruiseSpeed * dt);
+          traffic.update(dt, cruiseSpeed);
+          audio.updateEngine(Math.max(0.25, player.getSpeedRatio()), axis.x > 0, true);
           if (player.isBraking && player.getSpeed() > 60) {
             audio.playBrake();
           }
@@ -386,7 +395,8 @@
             audio.playWarning(topUrgency);
           }
           const allObstacles = obstacleManager.getAll();
-          const hit = collisionSystem.check(player, obstacleManager.getCollidable());
+          const collidables = obstacleManager.getCollidable().concat(traffic.getCollidable());
+          const hit = collisionSystem.check(player, collidables);
           if (hit) {
             audio.playCollision();
             hudSystem.recordHit(hit.obstacleId);
@@ -457,6 +467,7 @@
             elapsedTime: playingTimeSnapshot,
             animate: true,
           });
+          traffic.render(ctx);
           player.render(ctx, {
             animate: true,
             invulnerable: collisionSystem.isInvulnerable(),
@@ -482,6 +493,7 @@
             elapsedTime: playingTimeSnapshot,
             animate: false,
           });
+          traffic.render(ctx);
           player.render(ctx, { animate: false, invulnerable: collisionSystem.isInvulnerable() });
           collisionSystem.renderEffects(ctx, renderer.arena);
           effects.renderOverlay(ctx, renderer.arena);
@@ -665,6 +677,7 @@
       levelManager,
       audio,
       effects,
+      traffic,
       input,
       loop,
       getState: () => stateManager.getState(),
