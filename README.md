@@ -2,7 +2,14 @@
 
 A 2D HTML5 Canvas game built with HTML, CSS, and vanilla JavaScript.
 
-## Phase 11 — Level 1 Completion & Progression (Current)
+## Phase 12 — Level 2 Environment (Current)
+
+Redesigns Level 2 (`Night Circuit`) with a distinct arena theme and competing hazard waves:
+
+- **Night Circuit arena theme (`arena.setTheme('night')`)**: deep navy turf, darker asphalt crown gradient, amber/slate neon rumble kerbs, invalidating the cached offscreen static layer cleanly when switching levels.
+- **Competing hazard waves**: 10 hidden-during-warning hazards organized into 4 overlapping waves (dual and triple simultaneous warning indicators) across all 4 lanes while always keeping at least one escape lane open.
+
+## Phase 11 — Level 1 Completion & Progression
 
 Adds level completion rules, victory stats, and seamless in-browser progression (`js/levels.js`):
 

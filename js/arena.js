@@ -57,7 +57,26 @@
 
       this._staticLayer = null;
       this._staticLayerFailed = false;
+      this._theme = 'classic';
       this._lanes = this._buildLanes();
+    }
+
+    /**
+     * Switch arena visual theme ('classic' for Level 1, 'night' for Level 2).
+     * Invalidates the cached static layer when the theme changes.
+     * @param {'classic'|'night'} theme
+     */
+    setTheme(theme) {
+      const next = theme === 'night' ? 'night' : 'classic';
+      if (this._theme === next) return;
+      this._theme = next;
+      this._staticLayer = null;
+      this._staticLayerFailed = false;
+    }
+
+    /** @returns {'classic'|'night'} */
+    getTheme() {
+      return this._theme;
     }
 
     _buildLanes() {
@@ -214,15 +233,16 @@
 
     _drawOutfieldTurf(ctx) {
       const { COLORS } = CONFIG;
+      const isNight = this._theme === 'night';
       ctx.save();
 
       // Base turf fill
-      ctx.fillStyle = COLORS.turfBase;
+      ctx.fillStyle = isNight ? '#0c1c29' : COLORS.turfBase;
       ctx.fillRect(0, 0, this.width, this.height);
 
       // Alternating mowed lawn stripes (arcade stadium look)
       const stripeW = 48;
-      ctx.fillStyle = COLORS.turfLight;
+      ctx.fillStyle = isNight ? '#102536' : COLORS.turfLight;
       for (let x = -40; x < this.width + stripeW; x += stripeW * 2) {
         ctx.fillRect(x, 0, stripeW, this.height);
       }
@@ -556,12 +576,19 @@
         ctx.stroke();
       }
 
-      // Alternating red/white rumble kerbs on top & bottom edges
+      // Alternating rumble kerbs (red/white for Level 1, amber/slate neon for Level 2)
+      const isNight = this._theme === 'night';
       const segW = this.kerbSegmentWidth;
       let idx = 0;
       for (let x = this.trackX; x < this.trackRight; x += segW) {
         const w = Math.min(segW, this.trackRight - x);
-        const color = idx % 2 === 0 ? COLORS.kerbRed : COLORS.kerbWhite;
+        const color = isNight
+          ? idx % 2 === 0
+            ? '#f59e0b'
+            : '#0f172a'
+          : idx % 2 === 0
+            ? COLORS.kerbRed
+            : COLORS.kerbWhite;
 
         ctx.fillStyle = color;
         ctx.fillRect(x, this.roadTop - this.kerbHeight, w, this.kerbHeight);
@@ -584,15 +611,24 @@
 
     _drawRoadSurface(ctx) {
       const { COLORS } = CONFIG;
+      const isNight = this._theme === 'night';
       ctx.save();
 
       // Base asphalt gradient for subtle cylindrical crown lighting
       const grad = ctx.createLinearGradient(0, this.roadTop, 0, this.roadBottom);
-      grad.addColorStop(0, COLORS.asphaltDark);
-      grad.addColorStop(0.18, COLORS.asphaltBase);
-      grad.addColorStop(0.5, COLORS.asphaltHighlight);
-      grad.addColorStop(0.82, COLORS.asphaltBase);
-      grad.addColorStop(1, COLORS.asphaltDark);
+      if (isNight) {
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(0.18, '#172133');
+        grad.addColorStop(0.5, '#1f2d44');
+        grad.addColorStop(0.82, '#172133');
+        grad.addColorStop(1, '#0f172a');
+      } else {
+        grad.addColorStop(0, COLORS.asphaltDark);
+        grad.addColorStop(0.18, COLORS.asphaltBase);
+        grad.addColorStop(0.5, COLORS.asphaltHighlight);
+        grad.addColorStop(0.82, COLORS.asphaltBase);
+        grad.addColorStop(1, COLORS.asphaltDark);
+      }
       ctx.fillStyle = grad;
       ctx.fillRect(this.trackX, this.roadTop, this.trackWidth, this.roadHeight);
 

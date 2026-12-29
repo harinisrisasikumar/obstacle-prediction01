@@ -90,6 +90,7 @@
 
     function loadCurrentLevel() {
       const level = levelManager.getCurrent();
+      renderer.arena.setTheme(level.theme || 'classic');
       hudSystem.roundDuration = level.roundDuration;
       obstacleManager.loadPreset(level.buildSpecs(renderer.arena));
       hudSystem.reset(obstacleManager.getCounts().total);
